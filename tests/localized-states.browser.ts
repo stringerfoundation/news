@@ -89,8 +89,8 @@ async function setup(t: TestContext, locale: string, options: LocalizedFixtureOp
     if (file === 'data/news.json') return failStatic ? route.fulfill({status: 503}) : route.fulfill({json: collection()});
     let body = file.endsWith('.js') ? await readerSource(file) : await readFile(`_site/${file}`, 'utf8');
     if (file.endsWith('index.html') && options.swahiliEmbedded) {
-      body = body.replace(/<script[^>]*id="swahili-headlines"[^>]*>[\s\S]*?<\/script>/, '')
-        .replace('</body>', () => `<script id="swahili-headlines" type="application/json">${JSON.stringify(options.swahiliEmbedded)}</script></body>`);
+      const data = JSON.stringify(options.swahiliEmbedded).replaceAll('<', '\\u003c');
+      body = body.replace('<head>', () => `<head><script id="swahili-headlines" type="application/json">${data}</script>`);
     }
     if (file.endsWith('index.html') && options.proxy) body = body.replace('<head>', '<head><base href="/news-assets/">');
     if (file.endsWith('index.html') && options.omitOptions) body = body.replace('id="source-options"', 'id="unavailable-options"');
