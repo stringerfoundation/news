@@ -38,12 +38,13 @@ test('public editions read CDN files on first load, refresh and outage without r
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.href === photo.url) return route.fulfill({contentType: 'image/png', body: await readFile('assets/favicon-16.png')});
-      if (url.hostname !== 'reader.test') {
+      if (!['reader.test', 'static.test'].includes(url.hostname)) {
         if (['api.openverse.org', 'commons.wikimedia.org', 'gfdwwnbuul.execute-api.eu-west-1.amazonaws.com'].includes(url.hostname)) externalSearches.push(url.href);
         return route.abort();
       }
       const file = url.pathname.slice(1);
       if (file.endsWith('.json')) {
+        assert.equal(url.hostname, 'reader.test');
         files.push(file);
         if (path === 'fr' && file === `${path}/headlines.json` && !firstHeadlineHeld) {
           firstHeadlineHeld = true;
@@ -76,6 +77,8 @@ test('public editions read CDN files on first load, refresh and outage without r
       }
       if (!file || file.endsWith('/')) {
         let html = await readFile(`_site/${file}index.html`, 'utf8');
+        if (!path) html = html.replace(/(src|href)="\.\/(?!")/g, '$1="https://static.test/')
+          .replace('<script type="module"', '<script type="module" data-feed-root="https://reader.test/"');
         if (path === 'fr') html = html.replace('</head>', '<meta name="preview-commit" content="archived-fixture"></head>');
         if (path) {
           const embedded = path === 'sw' ? null : {unavailable: null, [publisher]: {lastSuccessAt: at, stories: [{title: 'Embedded headline', url: `https://example.org/${publisher}`,
@@ -86,8 +89,9 @@ test('public editions read CDN files on first load, refresh and outage without r
         return route.fulfill({contentType: 'text/html', body: html});
       }
       if (!isPublicAsset(file)) return route.abort();
+      if (!path) assert.equal(url.hostname, 'static.test', file);
       if (file.startsWith('assets/headline-thumbnails/')) return route.fulfill({contentType: 'image/webp', body: webp});
-      return route.fulfill({contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'image/png', body: await readFile('_site/' + file)});
+      return route.fulfill({headers: {'access-control-allow-origin': '*'}, contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'image/png', body: await readFile('_site/' + file)});
     });
     await page.goto('https://reader.test/' + (path ? path + '/' : ''));
     if (path === 'fr') {

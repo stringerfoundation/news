@@ -115,6 +115,7 @@ if (sourceSearch) {
     requiredElement('#no-matching-sources').hidden = [...sourceOptions!.querySelectorAll<HTMLLabelElement>('label')].some(label => !label.hidden);
   });
 }
+const feedRoot = document.querySelector<HTMLScriptElement>('script[data-feed-root]')?.dataset.feedRoot || import.meta.url;
 const interval = 5 * 60 * 1000;
 let snapshot: Snapshot | null = null;
 const publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
@@ -695,7 +696,7 @@ function renderStories(target: HTMLElement, stories: DisplayStory[], emptyMessag
     const url = safeUrl(story.url); if (!url) continue;
     const approvedMedia = usePlaceholder ? STRINGER_MEDIA.get(url) : null;
     const localImage = CONTENT_PERMISSIONS.stringer.images && approvedMedia?.image
-      ? (locale !== 'en-US' ? new URL(approvedMedia.image, import.meta.url).href : approvedMedia.image)
+      ? (locale === 'en-US' && feedRoot === import.meta.url ? approvedMedia.image : new URL(approvedMedia.image, import.meta.url).href)
       : null;
     // Publisher photos stay hidden, regardless of URL parameters or stored metadata.
     const imageStoryId = wire && !localizedEdition ? story.noteId : undefined;
@@ -1069,7 +1070,7 @@ function render() {
 }
 async function loadCdnSnapshot(): Promise<Snapshot | null> {
   try {
-    const response = await fetch(new URL('./data/news.json', import.meta.url), {
+    const response = await fetch(new URL('./data/news.json', feedRoot), {
       cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) return null;
@@ -1193,7 +1194,7 @@ async function load() {
 async function refreshPublishedHeadlines() {
   try {
     const path = EDITIONS.find(edition => edition.locale === locale)!.path;
-    const response = await fetch(new URL(`./${path}/headlines.json`, import.meta.url), {
+    const response = await fetch(new URL(`./${path}/headlines.json`, feedRoot), {
       cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error('Published headlines unavailable');
@@ -1294,7 +1295,7 @@ async function loadLocalized() {
             if (!published) throw new Error('Unavailable collection');
             original = published;
           } else {
-            const response = await fetch(new URL('./data/news.json', import.meta.url), {cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(15000)});
+            const response = await fetch(new URL('./data/news.json', feedRoot), {cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(15000)});
             if (!response.ok) throw new Error('Unavailable collection');
             original = applyContentPermissions(validateSnapshot(JSON.parse(await readResponseText(response))));
           }
