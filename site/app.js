@@ -123,7 +123,7 @@ var french = {
   "Explore the Stringer collection": "Explorer la s\xE9lection de Stringer",
   "Enable JavaScript to load the news collection, or": "Activez JavaScript pour charger la s\xE9lection d\u2019actualit\xE9s, ou",
   "read Courageous Stories on Stringer\u2019s website": "lisez les reportages courageux sur le site de Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN : 33-4278131) est une organisation \xE0 but non lucratif de type 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation est une organisation \xE0 but non lucratif de statut 501(c)3 qui f\xE9d\xE8re une communaut\xE9 mondiale de journalistes courageux. Son mod\xE8le d\u2019impact Journalism SOS apporte aux reporters la stabilit\xE9, la visibilit\xE9 et la s\xE9curit\xE9 essentielles \xE0 leur travail. Les Stringer Awards ambitionnent de devenir la plus prestigieuse distinction mondiale pour les journalistes. EIN : 33-4278131",
   "Support courageous journalism": "Soutenez le journalisme courageux",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Contribuez au d\xE9veloppement du journalisme courageux et \xE0 la formation de la prochaine g\xE9n\xE9ration de reporters audacieux.",
   "Footer navigation": "Navigation de pied de page",
@@ -252,7 +252,7 @@ var spanish = {
   "Explore the Stringer collection": "Explorar la colecci\xF3n de Stringer",
   "Enable JavaScript to load the news collection, or": "Activa JavaScript para cargar la colecci\xF3n de noticias, o",
   "read Courageous Stories on Stringer\u2019s website": "lee los reportajes valientes en el sitio web de Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN: 33-4278131) es una organizaci\xF3n sin \xE1nimo de lucro 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation es una organizaci\xF3n sin \xE1nimo de lucro con estatus 501(c)3 que lidera una comunidad mundial de periodistas valientes. Su modelo de impacto Journalism SOS brinda a los reporteros la estabilidad, la proyecci\xF3n y la seguridad que necesitan. Los Premios Stringer aspiran a ser el principal galard\xF3n mundial para periodistas. EIN: 33-4278131",
   "Support courageous journalism": "Apoya el periodismo valiente",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Contribuye a ampliar el periodismo valiente y a formar a la pr\xF3xima generaci\xF3n de periodistas audaces.",
   "Footer navigation": "Navegaci\xF3n del pie de p\xE1gina",
@@ -377,7 +377,7 @@ var arabic = {
   "Explore the Stringer collection": "\u0627\u0633\u062A\u0643\u0634\u0641 \u0645\u062C\u0645\u0648\u0639\u0629 Stringer",
   "Enable JavaScript to load the news collection, or": "\u0641\u0639\u0651\u0644 JavaScript \u0644\u062A\u062D\u0645\u064A\u0644 \u0645\u062C\u0645\u0648\u0639\u0629 \u0627\u0644\u0623\u062E\u0628\u0627\u0631\u060C \u0623\u0648",
   "read Courageous Stories on Stringer\u2019s website": "\u0627\u0642\u0631\u0623 \u0627\u0644\u0642\u0635\u0635 \u0627\u0644\u062C\u0631\u064A\u0626\u0629 \u0639\u0644\u0649 \u0645\u0648\u0642\u0639 Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "\u0645\u0624\u0633\u0633\u0629 Stringer (\u0631\u0642\u0645 \u062A\u0639\u0631\u064A\u0641 \u0635\u0627\u062D\u0628 \u0627\u0644\u0639\u0645\u0644 EIN: 33-4278131) \u0645\u0646\u0638\u0645\u0629 \u063A\u064A\u0631 \u0631\u0628\u062D\u064A\u0629 \u0628\u0645\u0648\u062C\u0628 \u0627\u0644\u0645\u0627\u062F\u0629 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "\u0645\u0624\u0633\u0633\u0629 Stringer \u0645\u0646\u0638\u0645\u0629 \u063A\u064A\u0631 \u0631\u0628\u062D\u064A\u0629 \u062A\u062A\u0645\u062A\u0639 \u0628\u0648\u0636\u0639 501(c)3 \u0648\u062A\u0642\u0648\u062F \u0645\u062C\u062A\u0645\u0639\u064B\u0627 \u0639\u0627\u0644\u0645\u064A\u064B\u0627 \u0645\u0646 \u0627\u0644\u0635\u062D\u0641\u064A\u064A\u0646 \u0627\u0644\u0634\u062C\u0639\u0627\u0646. \u0648\u064A\u0648\u0641\u0631 \u0646\u0645\u0648\u0630\u062C \u0627\u0644\u0623\u062B\u0631 Journalism SOS \u0644\u0644\u0645\u0631\u0627\u0633\u0644\u064A\u0646 \u0627\u0644\u0627\u0633\u062A\u0642\u0631\u0627\u0631 \u0648\u0627\u0644\u062A\u0648\u0627\u0635\u0644 \u0648\u0627\u0644\u0623\u0645\u0627\u0646 \u0627\u0644\u0636\u0631\u0648\u0631\u064A\u0629 \u0644\u0639\u0645\u0644\u0647\u0645. \u0648\u062A\u0633\u0639\u0649 \u062C\u0648\u0627\u0626\u0632 Stringer \u0625\u0644\u0649 \u0623\u0646 \u062A\u0643\u0648\u0646 \u0627\u0644\u062C\u0627\u0626\u0632\u0629 \u0627\u0644\u0639\u0627\u0644\u0645\u064A\u0629 \u0627\u0644\u0623\u0628\u0631\u0632 \u0644\u0644\u0635\u062D\u0641\u064A\u064A\u0646. \u0631\u0642\u0645 \u062A\u0639\u0631\u064A\u0641 \u0635\u0627\u062D\u0628 \u0627\u0644\u0639\u0645\u0644 (EIN): 33-4278131",
   "Support courageous journalism": "\u0627\u062F\u0639\u0645 \u0627\u0644\u0635\u062D\u0627\u0641\u0629 \u0627\u0644\u062C\u0631\u064A\u0626\u0629",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "\u0633\u0627\u0647\u0645 \u0641\u064A \u062A\u0648\u0633\u064A\u0639 \u0646\u0637\u0627\u0642 \u0627\u0644\u0635\u062D\u0627\u0641\u0629 \u0627\u0644\u062C\u0631\u064A\u0626\u0629 \u0648\u0631\u0639\u0627\u064A\u0629 \u0627\u0644\u062C\u064A\u0644 \u0627\u0644\u0642\u0627\u062F\u0645 \u0645\u0646 \u0627\u0644\u0635\u062D\u0641\u064A\u064A\u0646 \u0627\u0644\u0634\u062C\u0639\u0627\u0646.",
   "Footer navigation": "\u0627\u0644\u062A\u0646\u0642\u0644 \u0641\u064A \u0627\u0644\u062A\u0630\u064A\u064A\u0644",
@@ -506,7 +506,7 @@ var chinese = {
   "Explore the Stringer collection": "\u6D4F\u89C8 Stringer \u680F\u76EE",
   "Enable JavaScript to load the news collection, or": "\u542F\u7528 JavaScript \u4EE5\u52A0\u8F7D\u65B0\u95FB\u680F\u76EE\uFF0C\u6216",
   "read Courageous Stories on Stringer\u2019s website": "\u524D\u5F80 Stringer \u7F51\u7AD9\u9605\u8BFB\u52C7\u6C14\u62A5\u9053",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "Stringer \u57FA\u91D1\u4F1A\uFF08\u96C7\u4E3B\u8BC6\u522B\u53F7 EIN\uFF1A33-4278131\uFF09\u662F\u7B26\u5408\u7F8E\u56FD 501(c)(3) \u6761\u6B3E\u7684\u975E\u8425\u5229\u7EC4\u7EC7\u3002",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "Stringer \u57FA\u91D1\u4F1A\u662F\u4E00\u5BB6\u62E5\u6709\u7F8E\u56FD 501(c)3 \u8D44\u683C\u7684\u975E\u8425\u5229\u7EC4\u7EC7\uFF0C\u9886\u5BFC\u7740\u4E00\u4E2A\u7531\u52C7\u6562\u8BB0\u8005\u7EC4\u6210\u7684\u5168\u7403\u793E\u7FA4\u3002\u5176 Journalism SOS \u5F71\u54CD\u529B\u6A21\u5F0F\u4E3A\u8BB0\u8005\u63D0\u4F9B\u81F3\u5173\u91CD\u8981\u7684\u7A33\u5B9A\u6027\u3001\u4F20\u64AD\u652F\u6301\u548C\u5B89\u5168\u4FDD\u969C\u3002Stringer \u5956\u65E8\u5728\u6210\u4E3A\u5168\u7403\u6700\u5177\u58F0\u671B\u7684\u8BB0\u8005\u5956\u9879\u3002\u96C7\u4E3B\u8BC6\u522B\u53F7\uFF08EIN\uFF09\uFF1A33-4278131",
   "Support courageous journalism": "\u652F\u6301\u52C7\u6562\u7684\u65B0\u95FB\u62A5\u9053",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "\u652F\u6301\u52C7\u6562\u65B0\u95FB\u4E8B\u4E1A\u7684\u53D1\u5C55\uFF0C\u57F9\u80B2\u65B0\u4E00\u4EE3\u52C7\u6562\u7684\u8BB0\u8005\u3002",
   "Footer navigation": "\u9875\u811A\u5BFC\u822A",
@@ -635,7 +635,7 @@ var russian = {
   "Explore the Stringer collection": "\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043F\u043E\u0434\u0431\u043E\u0440\u043A\u0443 Stringer",
   "Enable JavaScript to load the news collection, or": "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u0435 JavaScript, \u0447\u0442\u043E\u0431\u044B \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043F\u043E\u0434\u0431\u043E\u0440\u043A\u0443 \u043D\u043E\u0432\u043E\u0441\u0442\u0435\u0439, \u0438\u043B\u0438",
   "read Courageous Stories on Stringer\u2019s website": "\u0447\u0438\u0442\u0430\u0439\u0442\u0435 \u0441\u043C\u0435\u043B\u044B\u0435 \u0440\u0435\u043F\u043E\u0440\u0442\u0430\u0436\u0438 \u043D\u0430 \u0441\u0430\u0439\u0442\u0435 Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN: 33-4278131) \u2014 \u043D\u0435\u043A\u043E\u043C\u043C\u0435\u0440\u0447\u0435\u0441\u043A\u0430\u044F \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u0441\u043E \u0441\u0442\u0430\u0442\u0443\u0441\u043E\u043C 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation \u2014 \u043D\u0435\u043A\u043E\u043C\u043C\u0435\u0440\u0447\u0435\u0441\u043A\u0430\u044F \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u0441\u043E \u0441\u0442\u0430\u0442\u0443\u0441\u043E\u043C 501(c)3, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0432\u043E\u0437\u0433\u043B\u0430\u0432\u043B\u044F\u0435\u0442 \u043C\u0438\u0440\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u0441\u0442\u0432\u043E \u0441\u043C\u0435\u043B\u044B\u0445 \u0436\u0443\u0440\u043D\u0430\u043B\u0438\u0441\u0442\u043E\u0432. \u0415\u0451 \u043C\u043E\u0434\u0435\u043B\u044C \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0438 Journalism SOS \u043F\u043E\u043C\u043E\u0433\u0430\u0435\u0442 \u0440\u0435\u043F\u043E\u0440\u0442\u0451\u0440\u0430\u043C \u043E\u0431\u0440\u0435\u0441\u0442\u0438 \u043D\u0435\u043E\u0431\u0445\u043E\u0434\u0438\u043C\u0443\u044E \u0441\u0442\u0430\u0431\u0438\u043B\u044C\u043D\u043E\u0441\u0442\u044C, \u0440\u0430\u0441\u0448\u0438\u0440\u0438\u0442\u044C \u043E\u0445\u0432\u0430\u0442 \u0430\u0443\u0434\u0438\u0442\u043E\u0440\u0438\u0438 \u0438 \u043E\u0431\u0435\u0441\u043F\u0435\u0447\u0438\u0442\u044C \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E\u0441\u0442\u044C. \u041F\u0440\u0435\u043C\u0438\u044F Stringer Awards \u0441\u0442\u0440\u0435\u043C\u0438\u0442\u0441\u044F \u0441\u0442\u0430\u0442\u044C \u0433\u043B\u0430\u0432\u043D\u043E\u0439 \u043C\u0435\u0436\u0434\u0443\u043D\u0430\u0440\u043E\u0434\u043D\u043E\u0439 \u043D\u0430\u0433\u0440\u0430\u0434\u043E\u0439 \u0434\u043B\u044F \u0436\u0443\u0440\u043D\u0430\u043B\u0438\u0441\u0442\u043E\u0432. EIN: 33-4278131",
   "Support courageous journalism": "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0442\u0435 \u0441\u043C\u0435\u043B\u0443\u044E \u0436\u0443\u0440\u043D\u0430\u043B\u0438\u0441\u0442\u0438\u043A\u0443",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "\u041F\u043E\u043C\u043E\u0433\u0438\u0442\u0435 \u0440\u0430\u0437\u0432\u0438\u0432\u0430\u0442\u044C \u0441\u043C\u0435\u043B\u0443\u044E \u0436\u0443\u0440\u043D\u0430\u043B\u0438\u0441\u0442\u0438\u043A\u0443 \u0438 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044C \u043D\u043E\u0432\u043E\u0435 \u043F\u043E\u043A\u043E\u043B\u0435\u043D\u0438\u0435 \u043E\u0442\u0432\u0430\u0436\u043D\u044B\u0445 \u0440\u0435\u043F\u043E\u0440\u0442\u0451\u0440\u043E\u0432.",
   "Footer navigation": "\u041D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u044F \u0432 \u043D\u0438\u0436\u043D\u0435\u0439 \u0447\u0430\u0441\u0442\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B",
@@ -768,7 +768,7 @@ var dutch = {
   "Explore the Stringer collection": "Bekijk de selectie van Stringer",
   "Enable JavaScript to load the news collection, or": "Schakel JavaScript in om de nieuwsoverzicht te laden, of",
   "read Courageous Stories on Stringer\u2019s website": "lees de moedige reportages op de website van Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN: 33-4278131) is een non-profitorganisatie volgens 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation is een non-profitorganisatie met de Amerikaanse 501(c)3-status die leiding geeft aan een wereldwijde gemeenschap van moedige journalisten. Haar impactmodel Journalism SOS biedt verslaggevers de stabiliteit, het bereik en de veiligheid die zij nodig hebben. De Stringer Awards willen uitgroeien tot de belangrijkste wereldwijde prijs voor journalisten. EIN: 33-4278131",
   "Support courageous journalism": "Steun moedige journalistiek",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Help moedige journalistiek uit te breiden en de volgende generatie dappere verslaggevers op te leiden.",
   "Footer navigation": "Voettekstnavigatie",
@@ -893,7 +893,7 @@ var german = {
   "Explore the Stringer collection": "Die Stringer-Sammlung entdecken",
   "Enable JavaScript to load the news collection, or": "Aktivieren Sie JavaScript, um die Nachrichtensammlung zu laden, oder",
   "read Courageous Stories on Stringer\u2019s website": "lesen Sie die mutigen Reportagen auf der Website von Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN: 33-4278131) ist eine gemeinn\xFCtzige Organisation nach US-Steuerrecht (501(c)(3)).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "Die Stringer Foundation ist eine gemeinn\xFCtzige Organisation mit dem US-Steuerstatus 501(c)3, die eine weltweite Gemeinschaft mutiger Journalistinnen und Journalisten anf\xFChrt. Ihr Wirkungsmodell Journalism SOS bietet Reporterinnen und Reportern die entscheidende Stabilit\xE4t, Reichweite und Sicherheit. Die Stringer Awards wollen der bedeutendste weltweite Preis f\xFCr Journalistinnen und Journalisten werden. EIN: 33-4278131",
   "Support courageous journalism": "Mutigen Journalismus unterst\xFCtzen",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Helfen Sie, mutigen Journalismus auszubauen und die n\xE4chste Generation couragierter Reporterinnen und Reporter zu f\xF6rdern.",
   "Footer navigation": "Navigation im Fu\xDFbereich",
@@ -1026,7 +1026,7 @@ var swahili = {
   "Explore the Stringer collection": "Tazama mkusanyo wa Stringer",
   "Enable JavaScript to load the news collection, or": "Washa JavaScript ili kupakia mkusanyo wa habari, au",
   "read Courageous Stories on Stringer\u2019s website": "soma ripoti za ujasiri kwenye tovuti ya Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "The Stringer Foundation (EIN: 33-4278131) ni shirika lisilo la faida la aina ya 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation ni shirika lisilo la faida lenye hadhi ya 501(c)3 linaloongoza jumuiya ya kimataifa ya wanahabari jasiri. Kupitia mfumo wake wa kuleta matokeo wa Journalism SOS, shirika hili huwapa wanahabari uthabiti, fursa ya kuwafikia watu, na usalama muhimu kwa kazi yao. Tuzo za Stringer zinalenga kuwa tuzo kuu duniani kwa wanahabari. EIN: 33-4278131",
   "Support courageous journalism": "Unga mkono uandishi wa habari wa ujasiri",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Saidia kukuza uandishi wa habari wa ujasiri na kuandaa kizazi kijacho cha wanahabari jasiri.",
   "Footer navigation": "Menyu ya chini ya ukurasa",
@@ -1060,7 +1060,6 @@ var swahili = {
   "Received {received} published notes. Retrying {missing} missing notes\u2026": "Machapisho {received} yamepokelewa. Inajaribu tena kupata machapisho {missing} yaliyokosekana\u2026",
   "Your support matters": "Msaada wako ni muhimu",
   "The Stringer Foundation supports courageous journalism and nurtures the next generation of reporters.": "The Stringer Foundation huunga mkono uandishi wa habari wa ujasiri na huandaa kizazi kijacho cha wanahabari.",
-  "The Stringer Foundation is a 501(c)(3) non-profit organization. EIN: 33-4278131.": "The Stringer Foundation ni shirika lisilo la faida la aina ya 501(c)(3). EIN: 33-4278131.",
   "Join our mailing list": "Jiunge na orodha yetu ya barua pepe",
   "Meet us": "Kutana nasi",
   "Upcoming appearances": "Matukio yajayo",
@@ -1182,7 +1181,7 @@ var portuguese = {
   "Explore the Stringer collection": "Explore a cole\xE7\xE3o da Stringer",
   "Enable JavaScript to load the news collection, or": "Ative o JavaScript para carregar as not\xEDcias ou",
   "read Courageous Stories on Stringer\u2019s website": "leia as reportagens corajosas no site da Stringer",
-  "The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.": "A The Stringer Foundation (EIN: 33-4278131) \xE9 uma organiza\xE7\xE3o sem fins lucrativos 501(c)(3).",
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "A The Stringer Foundation \xE9 uma organiza\xE7\xE3o sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos rep\xF3rteres estabilidade, visibilidade e seguran\xE7a essenciais. Os Pr\xEAmios Stringer aspiram a ser o principal pr\xEAmio mundial para jornalistas. EIN: 33-4278131",
   "Support courageous journalism": "Apoie o jornalismo corajoso",
   "Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.": "Contribua para ampliar o jornalismo corajoso e apoiar a pr\xF3xima gera\xE7\xE3o de rep\xF3rteres.",
   "Footer navigation": "Navega\xE7\xE3o do rodap\xE9",
@@ -1194,6 +1193,7 @@ var portuguese = {
   "Preview images, including social media cards, belong to their rights holders. No endorsement or reuse rights implied. Rights or removal:": "As imagens de pr\xE9via, incluindo cart\xF5es de redes sociais, pertencem aos respectivos titulares. A exibi\xE7\xE3o n\xE3o implica endosso nem direitos de reutiliza\xE7\xE3o. Direitos ou remo\xE7\xE3o:"
 };
 var portugal = {
+  "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "A The Stringer Foundation \xE9 uma organiza\xE7\xE3o sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos rep\xF3rteres estabilidade, visibilidade e seguran\xE7a essenciais. Os Pr\xE9mios Stringer aspiram a ser o principal pr\xE9mio mundial para jornalistas. EIN: 33-4278131",
   "Loading \xB7 {seconds} s elapsed": "A carregar \xB7 {seconds} s decorridos",
   "loading \xB7 {seconds} s elapsed \xB7 {received}/{total} stories": "a carregar \xB7 {seconds} s decorridos \xB7 {received}/{total} not\xEDcias",
   "Checking for updates\u2026": "A verificar atualiza\xE7\xF5es\u2026",
@@ -1681,7 +1681,7 @@ function sourcesForLocale(language) {
 }
 
 // published-feed.ts
-import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=72b334d601331da3";
+import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=8f054f2edccd8600";
 
 // swahili-publishers.ts
 var collectedSwahiliPublishers = [
@@ -2205,7 +2205,7 @@ async function refreshSwahiliSource(previous) {
 }
 
 // english-atomstr.ts
-import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=72b334d601331da3";
+import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=8f054f2edccd8600";
 var ENGLISH_ATOMSTR_SOURCES = [
   { id: "aljazeera", name: "Al Jazeera", feeds: [{
     url: "https://www.aljazeera.com/xml/rss/all.xml",
@@ -2255,9 +2255,9 @@ function withEnglishAtomstrFallback(displayed, live, embedded, now = Date.now())
 }
 
 // app.ts
-import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=72b334d601331da3";
-import relayConfig from "./relay-config.js?v=72b334d601331da3";
-import { STRINGER_MEDIA } from "./stringer-media.js?v=72b334d601331da3";
+import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=8f054f2edccd8600";
+import relayConfig from "./relay-config.js?v=8f054f2edccd8600";
+import { STRINGER_MEDIA } from "./stringer-media.js?v=8f054f2edccd8600";
 
 // public-assets.ts
 var PUBLIC_MODULES = ["app", "news-model", "relay-config", "stringer-media", "response", "publications"];
@@ -2602,7 +2602,7 @@ async function connectNostr() {
       })
     ]).finally(() => clearTimeout(timer));
     if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("The signer returned an invalid account.");
-    const identity = await import("./relay-reader.js?v=72b334d601331da3");
+    const identity = await import("./relay-reader.js?v=8f054f2edccd8600");
     if (revision !== accountRevision || window.nostr !== signer) return;
     voter = key;
     accountNpub = identity.npubEncode(key);
@@ -3521,7 +3521,7 @@ async function load() {
   try {
     let next;
     if (relayConfig.enabled && !publishedReader) {
-      const reader = await import("./relay-reader.js?v=72b334d601331da3");
+      const reader = await import("./relay-reader.js?v=8f054f2edccd8600");
       ImageSessionClass = reader.ImageSession;
       searchImages2 = reader.searchImages;
       commonsSubject2 = reader.commonsSubject;
@@ -3648,7 +3648,7 @@ async function loadLocalized() {
   document.querySelectorAll(".story-list").forEach((list) => list.setAttribute("aria-busy", "true"));
   let redraw;
   try {
-    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=72b334d601331da3");
+    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=8f054f2edccd8600");
     if (!snapshot) {
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const initialSource = { stories: [], status: "loading", lastSuccessAt: null, attemptedAt: now, error: null };
@@ -3700,7 +3700,7 @@ async function loadLocalized() {
         try {
           let original;
           if (relayConfig.enabled && !publishedReader) {
-            const relay = await import("./relay-reader.js?v=72b334d601331da3");
+            const relay = await import("./relay-reader.js?v=8f054f2edccd8600");
             const cached = relay.cachedRelaySnapshot(relayConfig);
             if (cached) {
               snapshot.sources.stringer = cached.sources.stringer;
@@ -3755,7 +3755,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastAttempt >= interval) load();
 });
 if (publishedReader) searchImages2 = searchImages;
-else if (localizedEdition) void import("./relay-reader.js?v=72b334d601331da3").then((reader) => {
+else if (localizedEdition) void import("./relay-reader.js?v=8f054f2edccd8600").then((reader) => {
   searchImages2 = reader.searchImages;
   loadSuggestions();
 }, () => suggestionQueue.clear());
