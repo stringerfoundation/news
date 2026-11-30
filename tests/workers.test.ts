@@ -99,7 +99,7 @@ test('homepage rewrites relative navigation and indexing only on the configured 
     async (url: URL) => {
       const relative = url.pathname === '/news/' ? './' : '../';
       return new Response(
-        `<html><head><meta name="robots" content="noindex"><link rel="stylesheet" href="${relative}style.css?v=1"></head><body><a href="${relative}">Home</a><a href="#stories">Stories</a><a href="https://outside.org">Outside</a><nav class="edition-switcher"><a href="${relative}" hreflang="en">English</a><a href="${relative}br/" hreflang="pt-BR">Brazil</a><a href="${relative}pt/" hreflang="pt-PT">Portugal</a><a href="" hreflang="fr">French</a></nav></body></html>`,
+        `<html><head><meta name="robots" content="noindex"><link rel="stylesheet" href="${relative}style.css?v=1"><script type="module" src="${relative}app.js?v=1"></script></head><body><img src="${relative}assets/stringer-logo.png"><a href="${relative}">Home</a><a href="#stories">Stories</a><a href="https://outside.org">Outside</a><nav class="edition-switcher"><a href="${relative}" hreflang="en">English</a><a href="${relative}br/" hreflang="pt-BR">Brazil</a><a href="${relative}pt/" hreflang="pt-PT">Portugal</a><a href="" hreflang="fr">French</a></nav></body></html>`,
         {
           headers: {
             'content-type': 'text/html',
@@ -128,7 +128,10 @@ test('homepage rewrites relative navigation and indexing only on the configured 
     const $ = load(await response.text());
     const base = new URL($('base').attr('href') ?? '', `https://${host}${path}`);
     assert.equal(base.pathname, `/news-assets${path}`);
-    assert.equal(new URL($('link[rel="stylesheet"]').attr('href') ?? '', base).href, `https://${host}/news-assets/style.css?v=1`);
+    assert.equal(new URL($('link[rel="stylesheet"]').attr('href') ?? '', base).href, 'https://pages.example.org/news/style.css?v=1');
+    assert.equal($('script').attr('src'), 'https://pages.example.org/news/app.js?v=1');
+    assert.equal($('script').attr('data-feed-root'), `https://${host}/news-assets/`);
+    assert.equal($('img').attr('src'), 'https://pages.example.org/news/assets/stringer-logo.png');
     assert.equal($('a').eq(1).attr('href'), `${path}?campaign=test#stories`);
     assert.equal($('a').eq(2).attr('href'), 'https://outside.org');
     assert.equal($('[hreflang="en"]').attr('href'), '/?campaign=test&edition=en-US');

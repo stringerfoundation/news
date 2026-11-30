@@ -23,7 +23,7 @@ export class ImageSession {
   selection() { return window.selection || {winner: null, scores: [], latest: new Map()}; }
   async vote(...args) { if (window.voteTask) return window.voteTask(...args); }
   async propose(...args) { if (window.proposeTask) return window.proposeTask(...args); return 'candidate'; }
-  close() {}
+  close() { this.closed = true; }
 }`;
 const key = relayConfig.pubkey;
 const storyId = '1'.repeat(64);
@@ -51,6 +51,7 @@ test('image commands reject stale actions, recover from signer/search failures, 
     const initial = await page.evaluate(async ({storyId, image}) => {
       const path = '/app.js';
       const commands = await import(path) as typeof import('../../app.js');
+      window.dispatchEvent(new PageTransitionEvent('pagehide'));
       commands.renderWorld(); commands.syncImages(); commands.loadSuggestions();
       window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})); commands.skipImage(storyId, image as Parameters<typeof commands.skipImage>[1]);
       await commands.undoImage(storyId); await commands.publishCommons(storyId, image as Parameters<typeof commands.publishCommons>[1]);
@@ -87,6 +88,8 @@ test('image commands reject stale actions, recover from signer/search failures, 
       const path = '/app.js'; const c = await import(path) as typeof import('../../app.js');
       const photo = image as Parameters<typeof c.publishCommons>[1];
       const outcomes: boolean[] = [win.sessionCount === 2];
+      window.dispatchEvent(new PageTransitionEvent('pagehide'));
+      outcomes.push(win.session.closed === true);
       window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
       win.session.candidates.set('candidate', photo);
       await c.castImageVote('4'.repeat(64), 'candidate');

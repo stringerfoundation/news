@@ -221,6 +221,15 @@ export default {
     // Promise.resolve accepts the runtime's sync transform and Node test doubles that return a Promise.
     const rewritten = await Promise.resolve(new HTMLRewriter()
       .on('head', { element(el) { el.prepend(`<base href="${assetBase}">`, { html: true }); } })
+      .on('script[src^="."], img[src^="."]', { element(el) {
+        el.setAttribute('src', new URL(el.getAttribute('src')!, target).href);
+      } })
+      .on('link[href^="."]', { element(el) {
+        el.setAttribute('href', new URL(el.getAttribute('href')!, target).href);
+      } })
+      .on('script[type="module"][src]', { element(el) {
+        el.setAttribute('data-feed-root', new URL(prefix, page.origin).href);
+      } })
       .on('a[href]', { element(el) {
         const href = el.getAttribute('href');
         if (href === './') el.setAttribute('href', page.pathname + page.search);

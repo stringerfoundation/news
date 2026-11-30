@@ -50,7 +50,7 @@ function sourceState(snapshot: Snapshot, id: string) {
 }
 const reader = `export const cachedRelaySnapshot=()=>window.cached;
 export async function readRelaySnapshot(config,report,partial,timing){window.readerCalls=(window.readerCalls||0)+1;window.readerCallbacks={report,partial,timing};return new Promise((resolve,reject)=>{window.finish=resolve;window.fail=()=>reject(new Error('Offline'));});}`;
-async function setup(t: TestContext, cached: Snapshot | null = null, images = true, {withoutLabels = false, missingMenu = false, cdn}: {withoutLabels?: boolean; missingMenu?: boolean; cdn?: (route: Route) => Promise<void>} = {}): Promise<Page> {
+async function setup(t: TestContext, cached: Snapshot | null = null, images = true, {incompletePublisherLinks = false, missingMenu = false, cdn}: {incompletePublisherLinks?: boolean; missingMenu?: boolean; cdn?: (route: Route) => Promise<void>} = {}): Promise<Page> {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -73,7 +73,7 @@ async function setup(t: TestContext, cached: Snapshot | null = null, images = tr
     let body = file.endsWith('.js') ? await readerSource(file, source => {
       if (file !== 'news-model.js') return source;
       if (!images) source = source.replace("images: source.id === 'stringer'", 'images: false');
-      if (withoutLabels) source = source.replace(/linkLabel: '[^']*', /g, '');
+      if (incompletePublisherLinks) source = source.replace("homepage: 'https://www.dw.com/', ", '').replace(/linkLabel: '[^']*', /g, '');
       return source;
     }) : await readFile(new URL('../' + file, import.meta.url), 'utf8');
     if (file === 'index.html' && missingMenu) body = body.replace('class="header-menu-toggle"', 'class="missing-menu"');
@@ -221,11 +221,12 @@ test('polling cannot start a second relay request while the current load is pend
 test('missing required navigation markup fails visibly', async t => {
   await setup(t, null, true, {missingMenu: true});
 });
-test('publisher links use source names when no separate link label is configured', async t => {
-  const page = await setup(t, null, true, {withoutLabels: true});
+test('publisher links use source names for missing labels and skip missing homepages', async t => {
+  const page = await setup(t, null, true, {incompletePublisherLinks: true});
   await page.evaluate(value => window.finish(value), snapshot());
   await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
-  assert.equal(await page.locator('.publisher-links a').first().textContent(), 'BBC World');
+  const links = await page.locator('.publisher-links a').allTextContents();
+  assert.deepEqual(links, ['BBC World', 'NYT World', 'Al Jazeera', 'CNA']);
 });
 test('retained stories without a collection time do not invent a timestamp', async t => {
   const cached=snapshot();cached.sources.stringer={...sourceState(cached, 'stringer'),status:'failure',error:'Unavailable',stories:[story()]};
