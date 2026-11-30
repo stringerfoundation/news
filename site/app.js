@@ -29,416 +29,6 @@ async function readResponseText(response, limit = MAX_RESPONSE_BYTES) {
   }
 }
 
-// relay/illustration.ts
-var text = (value) => typeof value === "string" && !!value.trim() && value.length <= 2e3;
-function https(value, allowQuery = false) {
-  if (typeof value !== "string") throw new Error("Invalid image URL");
-  const url = new URL(value);
-  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash || !allowQuery && url.search)
-    throw new Error("Invalid image URL");
-  return url;
-}
-function publicUrl(value) {
-  const url = https(value, true), host = url.hostname.replace(/\.$/, "");
-  if (!host.includes(".") || /[\[\]:]/.test(host) || /^\d+(?:\.\d+)*$/.test(host) || /\.(?:local|localhost|internal|test|invalid|lan|home)$/.test(host)) throw new Error("Invalid public image URL");
-  return url;
-}
-function readIllustration(data) {
-  if (data.version !== 1) throw new Error("Invalid image metadata version");
-  for (const field of ["title", "alt", "creator", "attribution", "license"]) if (!text(data[field])) throw new Error("Missing image attribution");
-  const external = data.source === "openverse" || data.source === "eu";
-  const image = external ? publicUrl(data.url) : https(data.url), page = external ? publicUrl(data.filePage) : https(data.filePage), license = https(data.licenseUrl);
-  if (!external) {
-    if (data.source !== void 0 || !["upload.wikimedia.org", "thumb.wikimedia.org"].includes(image.hostname) || !image.pathname.startsWith("/wikipedia/commons/") || page.hostname !== "commons.wikimedia.org" || !page.pathname.startsWith("/wiki/File:")) throw new Error("Not a Commons image");
-  } else {
-    if (!text(data.sourceName)) throw new Error("Missing image source");
-    const catalog = https(data.sourceUrl);
-    if (data.source === "openverse" && (catalog.hostname !== "api.openverse.org" || !/^\/v1\/images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/$/.test(catalog.pathname))) throw new Error("Invalid Openverse provenance");
-    if (data.source === "eu" && (catalog.hostname !== "audiovisual.ec.europa.eu" || !/^\/en\/(?:media\/)?photo\/P-\d+(?:~2F|%2F)\d+-\d+$/i.test(catalog.pathname) || page.href !== catalog.href || image.hostname !== "ec.europa.eu" || !image.pathname.startsWith("/avservices/repository/photo/") || data.license !== "CC-BY-4.0")) throw new Error("Invalid EU photo provenance");
-  }
-  const cc = /^(CC-BY|CC-BY-SA)-(1\.0|2\.0|2\.5|3\.0|4\.0)$/.exec(String(data.license));
-  const licensePath = cc ? `/licenses/${cc[1] === "CC-BY" ? "by" : "by-sa"}/${cc[2]}/` : data.license === "CC0-1.0" ? "/publicdomain/zero/1.0/" : data.license === "PDM-1.0" ? "/publicdomain/mark/1.0/" : null;
-  if (license.hostname !== "creativecommons.org" || !licensePath || license.pathname !== licensePath) throw new Error("Unsupported image license");
-  return {
-    version: 1,
-    url: image.href,
-    filePage: page.href,
-    title: data.title,
-    alt: data.alt,
-    creator: data.creator,
-    attribution: data.attribution,
-    license: data.license,
-    licenseUrl: license.href,
-    ...external ? { source: data.source, sourceName: data.sourceName, sourceUrl: data.sourceUrl } : {}
-  };
-}
-function readCommonsImage(data) {
-  if (data.source !== void 0) throw new Error("Not a Commons image");
-  return readIllustration(data);
-}
-
-// relay/plain-browser.ts
-function plain(value) {
-  if (typeof value !== "string") return "";
-  const text2 = new DOMParser().parseFromString(value, "text/html").body.textContent;
-  return (text2 || "").replace(/\s+/g, " ").trim().slice(0, 2e3);
-}
-
-// relay/commons.ts
-var places = {
-  Saudi: "Saudi Arabia",
-  British: "United Kingdom",
-  French: "France",
-  German: "Germany",
-  American: "United States",
-  Chinese: "China",
-  Indian: "India",
-  Pakistani: "Pakistan",
-  Russian: "Russia",
-  Ukrainian: "Ukraine",
-  Iranian: "Iran",
-  Israeli: "Israel",
-  Palestinian: "Palestine"
-};
-function commonsSubject(title) {
-  const geographicContext = /\b(?:[Pp]eople|[Rr]esidents|[Rr]efugees|[Mm]igrants|[Ff]amilies|[Cc]hildren|[Cc]ivilians|[Vv]illagers|[Ff]armers|[Ww]orkers|[Ss]tudents|[Vv]oters|[Jj]udges|[Pp]rosecutors|[Ll]awmakers|\p{Lu}[\p{L}\p{M}'’.-]*(?:ians|ans|ese))\s+in\s+(\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:de|del|der|van|von|le)?\s*\p{Lu}[\p{L}\p{M}'’.-]+)*)/u.exec(title);
-  if (geographicContext?.[1]) {
-    const place = geographicContext[1].split(/\s+(?:Suggest|Suggests|Says|Say|Calls|Call|Warns|Warn|Faces|Face|Move|Moves|Could|Would|Will|Should|Propose|Proposes|Drop|Drops|Cut|Cuts|Flee|Fleeing)\b/)[0];
-    return place.trim().slice(0, 200);
-  }
-  const subjectText = title.replace(/['’]s\b/gu, ", ");
-  const names = [...subjectText.matchAll(/\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:(?:de|del|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]*)*/gu)].map((match) => ({
-    name: match[0].replace(/^(?:Ex-|Former\s+)/, "").split(/\s+(?:Can|Prompt|Prompts|Suggest|Suggests|Says|Say|Hits|Warns|Faces|Under|Over|Will|Would|Could|May|Must|As|Has|Have|Is|Are|Was|Were|Sparks|Questions)\b/)[0],
-    index: match.index
-  }));
-  const ignored = /^(?:A|An|The|At|By|For|From|In|Into|Of|On|Onto|To|With|As|After|Before|Across|Against|Among|Around|Through|During|Despite|Following|While|When|Where|Why|How|What|Who|Which|Whose|Is|Are|Was|Were|Be|Been|Being|Do|Does|Did|Have|Has|Had|Can|Could|May|Might|Must|Shall|Should|Will|Would|And|But|Or|Nor|So|Yet|If|Then|Than|This|That|These|Those|My|Your|His|Her|Its|Our|Their|Latest|Live|Breaking|Opinion|Analysis|Watch|Photos|Praise|Failings|Failure|Failures|Talks|Deaths|Death|Flooding|Says|Say|More|Why)$/i;
-  const candidates = names.map(({ name, index }) => {
-    const words = name.split(/\s+/);
-    const start = words.findIndex((word) => !ignored.test(word));
-    const candidate = start < 0 ? "" : words.slice(start).join(" ");
-    const clean = candidate === "New" ? "" : candidate;
-    const prefix = subjectText.slice(0, index).trimEnd();
-    return { candidate: clean, contextualPhrase: !!clean && clean.includes(" ") && /\p{Ll}$/u.test(prefix) };
-  }).filter((item) => item.candidate);
-  const first = candidates[0]?.candidate;
-  const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : void 0;
-  const subject = leadingSubject || candidates.find((item) => item.contextualPhrase)?.candidate || first;
-  return (places[subject || ""] || subject || title).trim().slice(0, 200);
-}
-function namedSubjects(headline) {
-  const namePattern = /(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}'’.-]+(?:\s+(?:(?:de|del|des|du|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]+)*/gu;
-  const names = [...new Set(Array.from(headline.matchAll(namePattern), ([name]) => name.replace(/[.'’-]+$/, "")))];
-  const phrases = names.filter((name) => name.includes(" "));
-  const singleNames = names.filter((name) => !name.includes(" ") && name.length >= 4);
-  return [...phrases, ...singleNames].slice(0, 5);
-}
-function headlineMentionsSubject(headline, title) {
-  const phrase = (value) => value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
-  const subject = phrase(title);
-  const text2 = phrase(headline);
-  if (subject === "eu") return /(?:^| )eu(?: |$)|(?:^| )european union(?: |$)/u.test(text2);
-  return subject.length >= 2 && (/\p{Script=Han}/u.test(subject) ? text2.includes(subject) : ` ${text2} `.includes(` ${subject} `));
-}
-function pageTitleMatchesSubject(query, title) {
-  const phrase = (value) => value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
-  const subject = phrase(query), page = phrase(title), words = new Set(page.split(" "));
-  if (subject === "eu") return words.has("eu") || /\beuropean (?:union|commission|parliament)\b/u.test(page);
-  const terms = subject.split(" ").filter(Boolean);
-  return terms.length > 0 && terms.every((term) => words.has(term));
-}
-async function wikipediaPages(wiki, params, request, timeout = 8e3) {
-  wiki.search = new URLSearchParams({
-    action: "query",
-    format: "json",
-    formatversion: "2",
-    origin: "*",
-    prop: "pageimages|images",
-    piprop: "name",
-    pilicense: "free",
-    imlimit: "100",
-    ...params
-  }).toString();
-  const response = await request(wiki, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) });
-  if (!response.ok) return [];
-  const data = await response.json();
-  return data.query?.pages ?? [];
-}
-function representativeFiles(pages, query) {
-  return [...new Set(pages.flatMap((page) => {
-    const subject = page.title?.toLowerCase() || query.toLowerCase();
-    const maps = (page.images || []).map((image) => image.title || "").filter((title) => title.toLowerCase().includes(subject) && /map|orthographic|location/i.test(title));
-    return [...page.pageimage ? [`File:${page.pageimage}`] : [], ...maps];
-  }))].slice(0, 4);
-}
-async function representativeImages(query, request, language) {
-  try {
-    const localized = language !== "en";
-    const wiki = new URL("https://en.wikipedia.org/w/api.php");
-    if (/^[a-z]{2,3}$/.test(language)) wiki.hostname = `${language}.wikipedia.org`;
-    const subjects = localized ? namedSubjects(query) : [];
-    let titles = [];
-    if (subjects.length) {
-      const pages = await wikipediaPages(wiki, { titles: subjects.join("|"), redirects: "1" }, request, 2500).catch(() => []);
-      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title?.toLowerCase() === subject.toLowerCase()));
-      titles = representativeFiles(ordered, query);
-    }
-    if (!titles.length) {
-      const pages = await wikipediaPages(wiki, { generator: "search", gsrnamespace: "0", gsrsearch: query, gsrlimit: "5" }, request);
-      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title ?? "")) : pages.filter((page) => pageTitleMatchesSubject(query, page.title ?? ""));
-      titles = representativeFiles(matches, query);
-    }
-    if (!titles.length) return [];
-    const commons = new URL("https://commons.wikimedia.org/w/api.php");
-    commons.search = new URLSearchParams({
-      action: "query",
-      format: "json",
-      formatversion: "2",
-      origin: "*",
-      titles: titles.join("|"),
-      prop: "imageinfo",
-      iiprop: "url|extmetadata|mime",
-      iiurlwidth: "320"
-    }).toString();
-    const files = await request(commons, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(8e3) });
-    if (!files.ok) return [];
-    const result = await files.json();
-    for (const image of result.query?.pages || []) image.index = titles.findIndex((title) => title.replaceAll("_", " ") === image.title);
-    return readImages(result, true);
-  } catch {
-    return [];
-  }
-}
-async function searchCommons(query, request = fetch, suggest = false, language = "en", onRepresentative) {
-  if (!query.trim()) throw new Error("Enter a person, place or subject to search for.");
-  const preferred = suggest ? representativeImages(query.trim().slice(0, 200), request, language).then((images2) => {
-    if (images2.length) onRepresentative?.(images2);
-    return images2;
-  }) : Promise.resolve([]);
-  const alternatives = searchCommonsFiles(query, request, suggest).catch(async (error) => {
-    if (!(await preferred).length) throw error;
-    return [];
-  });
-  const [representatives, matches] = await Promise.all([preferred, alternatives]);
-  const images = [...representatives, ...matches];
-  return images.filter((image, index) => images.findIndex((other) => other.filePage === image.filePage) === index).slice(0, 5);
-}
-async function searchCommonsFiles(query, request, suggest) {
-  const url = new URL("https://commons.wikimedia.org/w/api.php");
-  url.search = new URLSearchParams({
-    action: "query",
-    format: "json",
-    formatversion: "2",
-    origin: "*",
-    generator: "search",
-    gsrnamespace: "6",
-    gsrlimit: "10",
-    gsrsearch: `${query.trim().slice(0, 200)} filetype:bitmap`,
-    prop: "imageinfo",
-    iiprop: "url|extmetadata|mime",
-    iiurlwidth: "320"
-  }).toString();
-  const response = await request(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12e3) });
-  if (!response.ok) throw new Error("Commons search is unavailable. Please retry.");
-  const data = await response.json();
-  if (data.error) throw new Error("Commons search is unavailable. Please retry.");
-  const normalize = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const words = normalize(query).split(" ");
-  return readImages(data, suggest).filter((image) => !suggest || words.every((word) => normalize(`${image.title} ${decodeURIComponent(new URL(image.filePage).pathname)}`).split(" ").includes(word)));
-}
-function clearArtist(creator) {
-  const normalized = creator.toLowerCase().replace(/[()[\],.;:]+/g, " ").replace(/\s+/g, " ").trim();
-  return !!normalized && !/^(?:unknown(?: (?:author|artist|creator|photographer))?|(?:author|artist|creator|photographer) unknown|not (?:available|known|provided|specified)|n\/?a|unspecified|no (?:author|artist|creator|photographer))$/.test(normalized);
-}
-function readImages(data, requireClearArtist = false) {
-  if (data.error) return [];
-  const results = [];
-  for (const page of [...data.query?.pages || []].sort((a, b) => (a.index || 0) - (b.index || 0))) {
-    const info = page.imageinfo?.[0], meta = info?.extmetadata;
-    const rasterThumbnail = info?.mime === "image/svg+xml" && /\.png(?:\?|$)/.test(info.thumburl || "");
-    if (!info || !meta || !/^image\/(jpeg|png|webp)$/.test(info.mime || "") && !rasterThumbnail || plain(meta.Restrictions?.value)) continue;
-    const publicDomain = plain(meta.License?.value) === "pd" && plain(meta.Copyrighted?.value).toLowerCase() === "false" && plain(meta.UsageTerms?.value).toLowerCase() === "public domain";
-    const licenseUrl = (plain(meta.LicenseUrl?.value) || (publicDomain ? "https://creativecommons.org/publicdomain/mark/1.0/" : "")).replace(/^http:/, "https:").replace(/\/deed\.[a-z-]+$/, "/").replace(/\/?$/, "/");
-    const license = /^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/(1\.0|2\.0|2\.5|3\.0|4\.0)\/$/.exec(licenseUrl);
-    const identifier = license ? `CC-${license[1].toUpperCase()}-${license[2]}` : licenseUrl === "https://creativecommons.org/publicdomain/zero/1.0/" ? "CC0-1.0" : licenseUrl === "https://creativecommons.org/publicdomain/mark/1.0/" ? "PDM-1.0" : "";
-    try {
-      const title = plain(meta.ObjectName?.value) || (page.title || "").replace(/^File:/, "");
-      const creator = plain(meta.Artist?.value);
-      if (requireClearArtist && !clearArtist(creator)) continue;
-      const imageUrl = new URL(info.thumburl || info.url || "");
-      imageUrl.search = "";
-      imageUrl.hash = "";
-      results.push(readCommonsImage({
-        version: 1,
-        url: imageUrl.href,
-        filePage: info.descriptionurl,
-        title,
-        alt: plain(meta.ImageDescription?.value) || title,
-        creator,
-        attribution: plain(meta.Attribution?.value) || plain(meta.Credit?.value) || creator,
-        license: identifier,
-        licenseUrl
-      }));
-    } catch {
-    }
-    if (results.length >= 5) break;
-  }
-  return results;
-}
-
-// relay/open-images.ts
-var sources = { commons: "Wikimedia Commons", openverse: "Openverse", flickr: "Flickr via Openverse", eu: "EU audiovisual library", wellcome: "Wellcome Collection via Openverse", smithsonian: "Smithsonian via Openverse", europeana: "Europeana via Openverse" };
-var euEndpoint = "https://gfdwwnbuul.execute-api.eu-west-1.amazonaws.com/avsportal/avsportal";
-var searchUnavailable = "Search is unavailable. Please retry.";
-function matchesSubject(query, ...values) {
-  const fold = (value) => value.normalize("NFD").toLowerCase().replace(/\p{M}/gu, "");
-  const terms = fold(query).match(/[\p{L}\p{N}]+/gu) || [];
-  const text2 = fold(values.join(" ")).replace(/[^\p{L}\p{N}]+/gu, " ");
-  if (!terms.length) return false;
-  if (terms.length === 1 && terms[0] === "eu") return /\beu\b|\beuropean (?:union|commission|parliament)\b/u.test(text2);
-  const words = new Set(text2.split(/\s+/));
-  return terms.every((term) => words.has(term));
-}
-async function json(url, request, timeout = 12e3) {
-  const response = await request(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) }).catch(() => {
-    throw new Error(searchUnavailable);
-  });
-  if (!response.ok) throw new Error(response.status === 429 ? "Search limit reached. Please retry later." : searchUnavailable);
-  return response.json().catch(() => {
-    throw new Error(searchUnavailable);
-  });
-}
-async function searchOpenverse(query, request = fetch, provider = false, relevantOnly = false) {
-  const url = new URL("https://api.openverse.org/v1/images/");
-  let filter = provider === true ? "flickr" : provider === "wellcome" ? "wellcome_collection" : provider === "europeana" ? "europeana" : "";
-  if (provider === "smithsonian") {
-    const stats = await json(new URL("https://api.openverse.org/v1/images/stats/"), request);
-    if (!Array.isArray(stats)) throw new Error("Invalid provider response.");
-    filter = stats.map((item) => item.source_name || "").filter((name) => /^smithsonian_[a-z_]+$/.test(name)).join(",");
-    if (!filter) throw new Error("Smithsonian search is unavailable.");
-  }
-  url.search = new URLSearchParams({
-    q: query.trim().slice(0, 200),
-    license: "by,by-sa,cc0,pdm",
-    page_size: "10",
-    mature: "false",
-    ...filter ? { source: filter } : { excluded_source: "wikimedia" }
-  }).toString();
-  const data = await json(url, request, 25e3);
-  if (!Array.isArray(data.results)) throw new Error("Invalid image search response.");
-  const images = [];
-  for (const item of data.results) {
-    if (item.mature || !plain(item.source) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(item.id || "") || item.source === "wikimedia" || filter && !filter.split(",").includes(item.source) || relevantOnly && !matchesSubject(query, plain(item.title))) continue;
-    const license = item.license === "cc0" ? "CC0-1.0" : item.license === "pdm" ? "PDM-1.0" : ["by", "by-sa"].includes(item.license || "") ? `CC-${item.license.toUpperCase()}-${item.license_version}` : "";
-    try {
-      images.push(readIllustration({
-        version: 1,
-        source: "openverse",
-        sourceName: `${item.source?.startsWith("smithsonian_") ? "Smithsonian" : item.source === "wellcome_collection" ? "Wellcome Collection" : item.source === "europeana" ? "Europeana" : plain(item.source)} via Openverse`,
-        sourceUrl: `https://api.openverse.org/v1/images/${item.id}/`,
-        url: item.url,
-        filePage: item.foreign_landing_url,
-        title: plain(item.title),
-        alt: plain(item.title),
-        creator: plain(item.creator),
-        attribution: plain(item.attribution),
-        license,
-        licenseUrl: item.license_url
-      }));
-    } catch {
-    }
-    if (images.length >= 5) break;
-  }
-  return images;
-}
-async function searchEuPhotos(query, request = fetch, relevantOnly = false) {
-  const url = new URL(euEndpoint);
-  url.search = new URLSearchParams({
-    kwgg: query.trim().slice(0, 200),
-    type: "PHOTO",
-    hasMedia: "1",
-    wt: "json",
-    index: "1",
-    pagesize: "10",
-    fl: "ref,type,titles_json,summary_json,copyright_json,cc_by_json,cooperator_json,media_json"
-  }).toString();
-  const data = await json(url, request);
-  if (data.responseHeader?.status === 0 && typeof data.responseHeader.QTime === "number" && Object.keys(data).every((key) => key === "responseHeader")) return [];
-  if (!Array.isArray(data.response?.docs)) throw new Error("Invalid EU photo search response.");
-  const images = [];
-  for (const item of data.response.docs) {
-    if (relevantOnly && !matchesSubject(query, plain(item.titles_json?.EN), plain(item.summary_json?.EN))) continue;
-    const holders = item.copyright_json?.holders?.EN, terms = item.cc_by_json;
-    if (item.type !== "PHOTO" || !/^P-\d+\/\d+-\d+$/.test(item.ref || "") || !holders?.length || !holders.every((holder) => ["European Union", "European Commission", "Commission of the European Communities"].includes(holder)) || !terms?.length || terms.some((term) => term.cc_by !== "0" || Object.keys(term.titles || {}).length || Object.keys(term.links || {}).length)) continue;
-    const path = item.media_json?.LOW?.PATH || item.media_json?.MED?.PATH;
-    if (!path || !/^\/\d+\/\d+\/\d+\/[\w-]+\.jpg$/.test(path) || !/^\d{4}$/.test(item.copyright_json?.year || "")) continue;
-    const creator = item.cooperator_json?.PHOTOGRAPHER?.EN?.coop?.map(plain).filter(Boolean).join(", ");
-    if (!creator) continue;
-    const page = `https://audiovisual.ec.europa.eu/en/photo/${item.ref.replace("/", "~2F")}`;
-    const agencies = item.cooperator_json?.AGENCY?.EN?.coop?.map(plain).filter(Boolean).join(", ");
-    try {
-      images.push(readIllustration({
-        version: 1,
-        source: "eu",
-        sourceName: "European Commission audiovisual library",
-        sourceUrl: page,
-        filePage: page,
-        url: `https://ec.europa.eu/avservices/repository/photo${path}`,
-        title: plain(item.titles_json?.EN),
-        alt: plain(item.summary_json?.EN) || plain(item.titles_json?.EN),
-        creator,
-        attribution: `\xA9 European Union, ${item.copyright_json.year}${agencies ? ` \xB7 ${agencies}` : ""}. Thumbnail display.`,
-        license: "CC-BY-4.0",
-        licenseUrl: "https://creativecommons.org/licenses/by/4.0/"
-      }));
-    } catch {
-    }
-    if (images.length >= 5) break;
-  }
-  return images;
-}
-var cache = /* @__PURE__ */ new Map();
-async function searchImages(query, source = "all", suggest = false, request = fetch, onProgress, language = "en") {
-  if (!query.trim()) throw new Error("Enter a person, place or subject to search for.");
-  const issues = [];
-  const completed = [];
-  const snapshot2 = () => {
-    const images = [];
-    for (const image of completed.flat()) {
-      if (!images.some((other) => other.filePage === image.filePage || other.url === image.url)) images.push(image);
-    }
-    return { images: images.slice(0, 30), issues: [...issues] };
-  };
-  const run = async (id) => {
-    const key = JSON.stringify([id, query.trim(), suggest, language]), cached = cache.get(key);
-    if (request === fetch && cached && cached.until > Date.now()) return cached.images;
-    try {
-      const images = id === "commons" ? await searchCommons(query, request, suggest, language, (images2) => onProgress?.({ images: images2, issues: [...issues] })) : id === "eu" ? await searchEuPhotos(query, request, suggest) : await searchOpenverse(query, request, id === "flickr" ? true : ["wellcome", "smithsonian", "europeana"].includes(id) ? id : false, suggest);
-      if (request === fetch) {
-        if (cache.size >= 200) cache.delete(cache.keys().next().value);
-        cache.set(key, { until: Date.now() + 10 * 60 * 1e3, images });
-      }
-      return images;
-    } catch (error) {
-      issues.push(`${sources[id]}: ${error instanceof Error ? error.message : searchUnavailable}`);
-      return [];
-    }
-  };
-  const load2 = async (id) => {
-    completed.push(await run(id));
-    onProgress?.(snapshot2());
-  };
-  if (source !== "all") {
-    await load2(source);
-    return snapshot2();
-  }
-  if (suggest) {
-    await load2("commons");
-    if (snapshot2().images.length) return snapshot2();
-  }
-  await Promise.all((suggest ? ["openverse", "eu"] : ["commons", "openverse", "eu", "wellcome", "smithsonian", "europeana"]).map(load2));
-  return snapshot2();
-}
-
 // locales/fr.ts
 var french = {
   "Preview \xB7 {date}": "Aper\xE7u \xB7 {date}",
@@ -473,6 +63,7 @@ var french = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "Les reportages courageux sont momentan\xE9ment indisponibles. Consultez la s\xE9lection de Stringer ci-dessous.",
   "Could not check for updates. Keeping the previously loaded collection.": "Impossible de v\xE9rifier les mises \xE0 jour. La s\xE9lection d\xE9j\xE0 charg\xE9e est conserv\xE9e.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "La s\xE9lection d\u2019actualit\xE9s est indisponible. Une nouvelle tentative sera effectu\xE9e automatiquement.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Cette \xE9dition a \xE9t\xE9 v\xE9rifi\xE9e pour la derni\xE8re fois le {time}. Les mises \xE0 jour sont indisponibles ; nouvelle tentative automatique.",
   "Local time ({zone})": "Heure locale ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Date de publication ; la source ne pr\xE9cise ni l\u2019heure ni le fuseau horaire",
   "Publication date unavailable": "Date de publication indisponible",
@@ -601,6 +192,7 @@ var spanish = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "Los reportajes valientes no est\xE1n disponibles en este momento. Visita la colecci\xF3n de Stringer que aparece abajo.",
   "Could not check for updates. Keeping the previously loaded collection.": "No se pudieron comprobar las actualizaciones. Se conserva la colecci\xF3n cargada anteriormente.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "La colecci\xF3n de noticias no est\xE1 disponible. Lo volveremos a intentar autom\xE1ticamente.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Esta edici\xF3n se verific\xF3 por \xFAltima vez el {time}. Las actualizaciones no est\xE1n disponibles; se volver\xE1 a intentar autom\xE1ticamente.",
   "Local time ({zone})": "Hora local ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Fecha de publicaci\xF3n; la fuente no confirma la hora ni la zona horaria",
   "Publication date unavailable": "Fecha de publicaci\xF3n no disponible",
@@ -725,6 +317,7 @@ var arabic = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "\u0627\u0644\u0642\u0635\u0635 \u0627\u0644\u062C\u0631\u064A\u0626\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u064B\u0627. \u062A\u0641\u0636\u0651\u0644 \u0628\u0632\u064A\u0627\u0631\u0629 \u0645\u062C\u0645\u0648\u0639\u0629 Stringer \u0623\u062F\u0646\u0627\u0647.",
   "Could not check for updates. Keeping the previously loaded collection.": "\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0648\u062C\u0648\u062F \u062A\u062D\u062F\u064A\u062B\u0627\u062A. \u0633\u0646\u062D\u062A\u0641\u0638 \u0628\u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629 \u0627\u0644\u062A\u064A \u062A\u0645 \u062A\u062D\u0645\u064A\u0644\u0647\u0627 \u0633\u0627\u0628\u0642\u064B\u0627.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "\u0645\u062C\u0645\u0648\u0639\u0629 \u0627\u0644\u0623\u062E\u0628\u0627\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629. \u0633\u0646\u0639\u064A\u062F \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "\u062A\u0645 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062F\u0627\u0631 \u0622\u062E\u0631 \u0645\u0631\u0629 \u0641\u064A {time}. \u0627\u0644\u062A\u062D\u062F\u064A\u062B\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629\u061B \u0633\u062A\u062A\u0645 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627.",
   "Local time ({zone})": "\u0627\u0644\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0645\u062D\u0644\u064A ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0646\u0634\u0631\u061B \u0644\u0627 \u064A\u0648\u0641\u0651\u0631 \u0627\u0644\u0645\u0635\u062F\u0631 \u0648\u0642\u062A\u064B\u0627 \u0648\u0645\u0646\u0637\u0642\u0629 \u0632\u0645\u0646\u064A\u0629 \u0645\u0624\u0643\u0651\u062F\u064A\u0646",
   "Publication date unavailable": "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0646\u0634\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D",
@@ -853,6 +446,7 @@ var chinese = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "\u52C7\u6C14\u62A5\u9053\u76EE\u524D\u65E0\u6CD5\u83B7\u53D6\u3002\u8BF7\u8BBF\u95EE\u4E0B\u65B9\u7684 Stringer \u680F\u76EE\u3002",
   "Could not check for updates. Keeping the previously loaded collection.": "\u65E0\u6CD5\u68C0\u67E5\u66F4\u65B0\u3002\u7EE7\u7EED\u663E\u793A\u5148\u524D\u52A0\u8F7D\u7684\u680F\u76EE\u3002",
   "The news collection is unavailable. We\u2019ll retry automatically.": "\u65B0\u95FB\u680F\u76EE\u6682\u65F6\u65E0\u6CD5\u83B7\u53D6\u3002\u6211\u4EEC\u4F1A\u81EA\u52A8\u91CD\u8BD5\u3002",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "\u6B64\u7248\u672C\u4E0A\u6B21\u9A8C\u8BC1\u65F6\u95F4\u4E3A {time}\u3002\u66F4\u65B0\u6682\u4E0D\u53EF\u7528\uFF1B\u7CFB\u7EDF\u5C06\u81EA\u52A8\u91CD\u8BD5\u3002",
   "Local time ({zone})": "\u5F53\u5730\u65F6\u95F4\uFF08{zone}\uFF09",
   "Publication date; source does not provide a confirmed time zone and time": "\u53D1\u5E03\u65E5\u671F\uFF1B\u6765\u6E90\u672A\u63D0\u4F9B\u7ECF\u786E\u8BA4\u7684\u65F6\u523B\u548C\u65F6\u533A",
   "Publication date unavailable": "\u53D1\u5E03\u65E5\u671F\u65E0\u6CD5\u83B7\u53D6",
@@ -981,6 +575,7 @@ var russian = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "\u0421\u043C\u0435\u043B\u044B\u0435 \u0440\u0435\u043F\u043E\u0440\u0442\u0430\u0436\u0438 \u0441\u0435\u0439\u0447\u0430\u0441 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043F\u043E\u0434\u0431\u043E\u0440\u043A\u0443 Stringer \u043D\u0438\u0436\u0435.",
   "Could not check for updates. Keeping the previously loaded collection.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u043C \u0440\u0430\u043D\u0435\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D\u043D\u0443\u044E \u043F\u043E\u0434\u0431\u043E\u0440\u043A\u0443.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "\u041F\u043E\u0434\u0431\u043E\u0440\u043A\u0430 \u043D\u043E\u0432\u043E\u0441\u0442\u0435\u0439 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430. \u041C\u044B \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u043C \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "\u042D\u0442\u0430 \u0432\u0435\u0440\u0441\u0438\u044F \u0432 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u0440\u0430\u0437 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u043B\u0430\u0441\u044C {time}. \u041E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B; \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u0430\u044F \u043F\u043E\u043F\u044B\u0442\u043A\u0430 \u0431\u0443\u0434\u0435\u0442 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438.",
   "Local time ({zone})": "\u041C\u0435\u0441\u0442\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "\u0414\u0430\u0442\u0430 \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0438; \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u043D\u0435 \u0443\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0435 \u0432\u0440\u0435\u043C\u044F \u0438 \u0447\u0430\u0441\u043E\u0432\u043E\u0439 \u043F\u043E\u044F\u0441",
   "Publication date unavailable": "\u0414\u0430\u0442\u0430 \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430",
@@ -1113,6 +708,7 @@ var dutch = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "De moedige reportages zijn momenteel niet beschikbaar. Bekijk hieronder de selectie van Stringer.",
   "Could not check for updates. Keeping the previously loaded collection.": "Updates konden niet worden gecontroleerd. De eerder geladen selectie blijft beschikbaar.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "De nieuwsoverzicht is niet beschikbaar. We proberen het automatisch opnieuw.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Deze editie is voor het laatst gecontroleerd op {time}. Updates zijn niet beschikbaar; er wordt automatisch opnieuw geprobeerd.",
   "Local time ({zone})": "Lokale tijd ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Publicatiedatum; de bron geeft geen bevestigde tijd en tijdzone op",
   "Publication date unavailable": "Publicatiedatum niet beschikbaar",
@@ -1237,6 +833,7 @@ var german = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "Mutige Reportagen sind derzeit nicht verf\xFCgbar. Rufen Sie die Stringer-Sammlung weiter unten auf.",
   "Could not check for updates. Keeping the previously loaded collection.": "Die Aktualisierungen konnten nicht abgerufen werden. Die zuvor geladene Sammlung bleibt verf\xFCgbar.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "Die Nachrichtensammlung ist nicht verf\xFCgbar. Wir versuchen es automatisch erneut.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Diese Ausgabe wurde zuletzt am {time} \xFCberpr\xFCft. Updates sind nicht verf\xFCgbar; es wird automatisch erneut versucht.",
   "Local time ({zone})": "Ortszeit ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Ver\xF6ffentlichungsdatum; die Quelle gibt keine best\xE4tigte Uhrzeit und Zeitzone an",
   "Publication date unavailable": "Ver\xF6ffentlichungsdatum nicht verf\xFCgbar",
@@ -1369,6 +966,7 @@ var swahili = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "Ripoti za ujasiri hazipatikani kwa sasa. Tazama mkusanyo wa Stringer hapa chini.",
   "Could not check for updates. Keeping the previously loaded collection.": "Imeshindwa kukagua masasisho. Mkusanyo uliopakiwa awali unaendelea kuonyeshwa.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "Mkusanyo wa habari haupatikani. Mfumo utajaribu tena kiotomatiki.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Toleo hili lilithibitishwa mara ya mwisho {time}. Masasisho hayapatikani; tutajaribu tena kiotomatiki.",
   "Local time ({zone})": "Saa za eneo lako ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Tarehe ya kuchapishwa. Chanzo hakijathibitisha saa wala ukanda wa saa.",
   "Publication date unavailable": "Tarehe ya kuchapishwa haipatikani",
@@ -1524,6 +1122,7 @@ var portuguese = {
   "Courageous stories are currently unavailable. Visit the Stringer collection below.": "As reportagens est\xE3o indispon\xEDveis no momento. Visite a cole\xE7\xE3o da Stringer abaixo.",
   "Could not check for updates. Keeping the previously loaded collection.": "N\xE3o foi poss\xEDvel verificar as atualiza\xE7\xF5es. A cole\xE7\xE3o anterior continua dispon\xEDvel.",
   "The news collection is unavailable. We\u2019ll retry automatically.": "As not\xEDcias est\xE3o indispon\xEDveis. Tentaremos novamente automaticamente.",
+  "This edition was last verified at {time}. Updates are unavailable; retrying automatically.": "Esta edi\xE7\xE3o foi verificada pela \xFAltima vez em {time}. As atualiza\xE7\xF5es est\xE3o indispon\xEDveis; tentaremos novamente automaticamente.",
   "Local time ({zone})": "Hor\xE1rio local ({zone})",
   "Publication date; source does not provide a confirmed time zone and time": "Data de publica\xE7\xE3o; a fonte n\xE3o informa hor\xE1rio e fuso confirmados",
   "Publication date unavailable": "Data de publica\xE7\xE3o indispon\xEDvel",
@@ -2081,6 +1680,448 @@ function sourcesForLocale(language) {
   return EDITION_SOURCES[localeForLanguage(language)] ?? [];
 }
 
+// published-feed.ts
+import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=841462021a5ff49e";
+
+// swahili-publishers.ts
+var collectedSwahiliPublishers = [
+  { id: "sw-rfi", name: "RFI Kiswahili", homepage: "https://www.rfi.fr/sw/", url: "https://www.rfi.fr/sw/rss", articleHosts: ["www.rfi.fr"] },
+  { id: "sw-habarileo", name: "HabariLeo", homepage: "https://habarileo.co.tz/", url: "https://habarileo.co.tz/feed/", articleHosts: ["habarileo.co.tz", "www.habarileo.co.tz"] },
+  { id: "sw-bbc", name: "BBC News Swahili", homepage: "https://www.bbc.com/swahili", url: "https://feeds.bbci.co.uk/swahili/rss.xml", articleHosts: ["www.bbc.com", "www.bbc.co.uk"] },
+  { id: "sw-voa", name: "VOA Swahili", homepage: "https://www.voaswahili.com/", url: "https://www.voaswahili.com/api/z-_ktl-vomx-tperr-r", articleHosts: ["www.voaswahili.com"] }
+];
+var SWAHILI_CONTENT_PERMISSIONS = Object.freeze(Object.fromEntries(
+  collectedSwahiliPublishers.map((source) => [source.id, Object.freeze({ text: true, summaries: false, images: false })])
+));
+
+// published-feed.ts
+function validateEditionFeed(input, locale2) {
+  if (locale2 === "en-US") return applyContentPermissions(validateSnapshot(input));
+  const feed = input;
+  if (!feed || typeof feed.generatedAt !== "string" || !Number.isFinite(Date.parse(feed.generatedAt)) || !feed.sources || typeof feed.sources !== "object" || Array.isArray(feed.sources))
+    throw new Error("Invalid edition collection");
+  const allowed = new Set(locale2 === "sw" ? ["dw", ...collectedSwahiliPublishers.map((s) => s.id)] : sourcesForLocale(locale2).map((s) => s.id));
+  for (const [id, entry] of Object.entries(feed.sources)) {
+    if (!allowed.has(id) || !entry || !["success", "failure", "paused"].includes(entry.status) || !Number.isFinite(Date.parse(entry.attemptedAt)) || !Array.isArray(entry.stories) || entry.lastSuccessAt !== null && !Number.isFinite(Date.parse(entry.lastSuccessAt)) || entry.status === "success" && !entry.lastSuccessAt || entry.stories.length && !entry.lastSuccessAt)
+      throw new Error("Invalid edition source");
+    for (const story of entry.stories) {
+      if (!story || typeof story.title !== "string" || !story.title.trim() || !safeUrl(story.url) || story.summary !== "" || story.image != null || story.publishedAt !== null && !Number.isFinite(Date.parse(story.publishedAt)))
+        throw new Error("Invalid publisher headline");
+    }
+  }
+  return feed;
+}
+
+// relay/illustration.ts
+var text = (value) => typeof value === "string" && !!value.trim() && value.length <= 2e3;
+function https(value, allowQuery = false) {
+  if (typeof value !== "string") throw new Error("Invalid image URL");
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash || !allowQuery && url.search)
+    throw new Error("Invalid image URL");
+  return url;
+}
+function publicUrl(value) {
+  const url = https(value, true), host = url.hostname.replace(/\.$/, "");
+  if (!host.includes(".") || /[\[\]:]/.test(host) || /^\d+(?:\.\d+)*$/.test(host) || /\.(?:local|localhost|internal|test|invalid|lan|home)$/.test(host)) throw new Error("Invalid public image URL");
+  return url;
+}
+function readIllustration(data) {
+  if (data.version !== 1) throw new Error("Invalid image metadata version");
+  for (const field of ["title", "alt", "creator", "attribution", "license"]) if (!text(data[field])) throw new Error("Missing image attribution");
+  const external = data.source === "openverse" || data.source === "eu";
+  const image = external ? publicUrl(data.url) : https(data.url), page = external ? publicUrl(data.filePage) : https(data.filePage), license = https(data.licenseUrl);
+  if (!external) {
+    if (data.source !== void 0 || !["upload.wikimedia.org", "thumb.wikimedia.org"].includes(image.hostname) || !image.pathname.startsWith("/wikipedia/commons/") || page.hostname !== "commons.wikimedia.org" || !page.pathname.startsWith("/wiki/File:")) throw new Error("Not a Commons image");
+  } else {
+    if (!text(data.sourceName)) throw new Error("Missing image source");
+    const catalog = https(data.sourceUrl);
+    if (data.source === "openverse" && (catalog.hostname !== "api.openverse.org" || !/^\/v1\/images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/$/.test(catalog.pathname))) throw new Error("Invalid Openverse provenance");
+    if (data.source === "eu" && (catalog.hostname !== "audiovisual.ec.europa.eu" || !/^\/en\/(?:media\/)?photo\/P-\d+(?:~2F|%2F)\d+-\d+$/i.test(catalog.pathname) || page.href !== catalog.href || image.hostname !== "ec.europa.eu" || !image.pathname.startsWith("/avservices/repository/photo/") || data.license !== "CC-BY-4.0")) throw new Error("Invalid EU photo provenance");
+  }
+  const cc = /^(CC-BY|CC-BY-SA)-(1\.0|2\.0|2\.5|3\.0|4\.0)$/.exec(String(data.license));
+  const licensePath = cc ? `/licenses/${cc[1] === "CC-BY" ? "by" : "by-sa"}/${cc[2]}/` : data.license === "CC0-1.0" ? "/publicdomain/zero/1.0/" : data.license === "PDM-1.0" ? "/publicdomain/mark/1.0/" : null;
+  if (license.hostname !== "creativecommons.org" || !licensePath || license.pathname !== licensePath) throw new Error("Unsupported image license");
+  return {
+    version: 1,
+    url: image.href,
+    filePage: page.href,
+    title: data.title,
+    alt: data.alt,
+    creator: data.creator,
+    attribution: data.attribution,
+    license: data.license,
+    licenseUrl: license.href,
+    ...external ? { source: data.source, sourceName: data.sourceName, sourceUrl: data.sourceUrl } : {}
+  };
+}
+function readCommonsImage(data) {
+  if (data.source !== void 0) throw new Error("Not a Commons image");
+  return readIllustration(data);
+}
+
+// relay/plain-browser.ts
+function plain(value) {
+  if (typeof value !== "string") return "";
+  const text2 = new DOMParser().parseFromString(value, "text/html").body.textContent;
+  return (text2 || "").replace(/\s+/g, " ").trim().slice(0, 2e3);
+}
+
+// relay/commons.ts
+var places = {
+  Saudi: "Saudi Arabia",
+  British: "United Kingdom",
+  French: "France",
+  German: "Germany",
+  American: "United States",
+  Chinese: "China",
+  Indian: "India",
+  Pakistani: "Pakistan",
+  Russian: "Russia",
+  Ukrainian: "Ukraine",
+  Iranian: "Iran",
+  Israeli: "Israel",
+  Palestinian: "Palestine"
+};
+function commonsSubject(title) {
+  const geographicContext = /\b(?:[Pp]eople|[Rr]esidents|[Rr]efugees|[Mm]igrants|[Ff]amilies|[Cc]hildren|[Cc]ivilians|[Vv]illagers|[Ff]armers|[Ww]orkers|[Ss]tudents|[Vv]oters|[Jj]udges|[Pp]rosecutors|[Ll]awmakers|\p{Lu}[\p{L}\p{M}'’.-]*(?:ians|ans|ese))\s+in\s+(\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:de|del|der|van|von|le)?\s*\p{Lu}[\p{L}\p{M}'’.-]+)*)/u.exec(title);
+  if (geographicContext?.[1]) {
+    const place = geographicContext[1].split(/\s+(?:Suggest|Suggests|Says|Say|Calls|Call|Warns|Warn|Faces|Face|Move|Moves|Could|Would|Will|Should|Propose|Proposes|Drop|Drops|Cut|Cuts|Flee|Fleeing)\b/)[0];
+    return place.trim().slice(0, 200);
+  }
+  const subjectText = title.replace(/['’]s\b/gu, ", ");
+  const names = [...subjectText.matchAll(/\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:(?:de|del|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]*)*/gu)].map((match) => ({
+    name: match[0].replace(/^(?:Ex-|Former\s+)/, "").split(/\s+(?:Can|Prompt|Prompts|Suggest|Suggests|Says|Say|Hits|Warns|Faces|Under|Over|Will|Would|Could|May|Must|As|Has|Have|Is|Are|Was|Were|Sparks|Questions)\b/)[0],
+    index: match.index
+  }));
+  const ignored = /^(?:A|An|The|At|By|For|From|In|Into|Of|On|Onto|To|With|As|After|Before|Across|Against|Among|Around|Through|During|Despite|Following|While|When|Where|Why|How|What|Who|Which|Whose|Is|Are|Was|Were|Be|Been|Being|Do|Does|Did|Have|Has|Had|Can|Could|May|Might|Must|Shall|Should|Will|Would|And|But|Or|Nor|So|Yet|If|Then|Than|This|That|These|Those|My|Your|His|Her|Its|Our|Their|Latest|Live|Breaking|Opinion|Analysis|Watch|Photos|Praise|Failings|Failure|Failures|Talks|Deaths|Death|Flooding|Says|Say|More|Why)$/i;
+  const candidates = names.map(({ name, index }) => {
+    const words = name.split(/\s+/);
+    const start = words.findIndex((word) => !ignored.test(word));
+    const candidate = start < 0 ? "" : words.slice(start).join(" ");
+    const clean = candidate === "New" ? "" : candidate;
+    const prefix = subjectText.slice(0, index).trimEnd();
+    return { candidate: clean, contextualPhrase: !!clean && clean.includes(" ") && /\p{Ll}$/u.test(prefix) };
+  }).filter((item) => item.candidate);
+  const first = candidates[0]?.candidate;
+  const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : void 0;
+  const subject = leadingSubject || candidates.find((item) => item.contextualPhrase)?.candidate || first;
+  return (places[subject || ""] || subject || title).trim().slice(0, 200);
+}
+function namedSubjects(headline) {
+  const namePattern = /(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}'’.-]+(?:\s+(?:(?:de|del|des|du|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]+)*/gu;
+  const names = [...new Set(Array.from(headline.matchAll(namePattern), ([name]) => name.replace(/[.'’-]+$/, "")))];
+  const phrases = names.filter((name) => name.includes(" "));
+  const singleNames = names.filter((name) => !name.includes(" ") && name.length >= 4);
+  return [...phrases, ...singleNames].slice(0, 5);
+}
+function headlineMentionsSubject(headline, title) {
+  const phrase = (value) => value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const subject = phrase(title);
+  const text2 = phrase(headline);
+  if (subject === "eu") return /(?:^| )eu(?: |$)|(?:^| )european union(?: |$)/u.test(text2);
+  return subject.length >= 2 && (/\p{Script=Han}/u.test(subject) ? text2.includes(subject) : ` ${text2} `.includes(` ${subject} `));
+}
+function pageTitleMatchesSubject(query, title) {
+  const phrase = (value) => value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const subject = phrase(query), page = phrase(title), words = new Set(page.split(" "));
+  if (subject === "eu") return words.has("eu") || /\beuropean (?:union|commission|parliament)\b/u.test(page);
+  const terms = subject.split(" ").filter(Boolean);
+  return terms.length > 0 && terms.every((term) => words.has(term));
+}
+async function wikipediaPages(wiki, params, request, timeout = 8e3) {
+  wiki.search = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    origin: "*",
+    prop: "pageimages|images",
+    piprop: "name",
+    pilicense: "free",
+    imlimit: "100",
+    ...params
+  }).toString();
+  const response = await request(wiki, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) });
+  if (!response.ok) return [];
+  const data = await response.json();
+  return data.query?.pages ?? [];
+}
+function representativeFiles(pages, query) {
+  return [...new Set(pages.flatMap((page) => {
+    const subject = page.title?.toLowerCase() || query.toLowerCase();
+    const maps = (page.images || []).map((image) => image.title || "").filter((title) => title.toLowerCase().includes(subject) && /map|orthographic|location/i.test(title));
+    return [...page.pageimage ? [`File:${page.pageimage}`] : [], ...maps];
+  }))].slice(0, 4);
+}
+async function representativeImages(query, request, language) {
+  try {
+    const localized = language !== "en";
+    const wiki = new URL("https://en.wikipedia.org/w/api.php");
+    if (/^[a-z]{2,3}$/.test(language)) wiki.hostname = `${language}.wikipedia.org`;
+    const subjects = localized ? namedSubjects(query) : [];
+    let titles = [];
+    if (subjects.length) {
+      const pages = await wikipediaPages(wiki, { titles: subjects.join("|"), redirects: "1" }, request, 2500).catch(() => []);
+      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title?.toLowerCase() === subject.toLowerCase()));
+      titles = representativeFiles(ordered, query);
+    }
+    if (!titles.length) {
+      const pages = await wikipediaPages(wiki, { generator: "search", gsrnamespace: "0", gsrsearch: query, gsrlimit: "5" }, request);
+      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title ?? "")) : pages.filter((page) => pageTitleMatchesSubject(query, page.title ?? ""));
+      titles = representativeFiles(matches, query);
+    }
+    if (!titles.length) return [];
+    const commons = new URL("https://commons.wikimedia.org/w/api.php");
+    commons.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      origin: "*",
+      titles: titles.join("|"),
+      prop: "imageinfo",
+      iiprop: "url|extmetadata|mime",
+      iiurlwidth: "320"
+    }).toString();
+    const files = await request(commons, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(8e3) });
+    if (!files.ok) return [];
+    const result = await files.json();
+    for (const image of result.query?.pages || []) image.index = titles.findIndex((title) => title.replaceAll("_", " ") === image.title);
+    return readImages(result, true);
+  } catch {
+    return [];
+  }
+}
+async function searchCommons(query, request = fetch, suggest = false, language = "en", onRepresentative) {
+  if (!query.trim()) throw new Error("Enter a person, place or subject to search for.");
+  const preferred = suggest ? representativeImages(query.trim().slice(0, 200), request, language).then((images2) => {
+    if (images2.length) onRepresentative?.(images2);
+    return images2;
+  }) : Promise.resolve([]);
+  const alternatives = searchCommonsFiles(query, request, suggest).catch(async (error) => {
+    if (!(await preferred).length) throw error;
+    return [];
+  });
+  const [representatives, matches] = await Promise.all([preferred, alternatives]);
+  const images = [...representatives, ...matches];
+  return images.filter((image, index) => images.findIndex((other) => other.filePage === image.filePage) === index).slice(0, 5);
+}
+async function searchCommonsFiles(query, request, suggest) {
+  const url = new URL("https://commons.wikimedia.org/w/api.php");
+  url.search = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    origin: "*",
+    generator: "search",
+    gsrnamespace: "6",
+    gsrlimit: "10",
+    gsrsearch: `${query.trim().slice(0, 200)} filetype:bitmap`,
+    prop: "imageinfo",
+    iiprop: "url|extmetadata|mime",
+    iiurlwidth: "320"
+  }).toString();
+  const response = await request(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12e3) });
+  if (!response.ok) throw new Error("Commons search is unavailable. Please retry.");
+  const data = await response.json();
+  if (data.error) throw new Error("Commons search is unavailable. Please retry.");
+  const normalize = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const words = normalize(query).split(" ");
+  return readImages(data, suggest).filter((image) => !suggest || words.every((word) => normalize(`${image.title} ${decodeURIComponent(new URL(image.filePage).pathname)}`).split(" ").includes(word)));
+}
+function clearArtist(creator) {
+  const normalized = creator.toLowerCase().replace(/[()[\],.;:]+/g, " ").replace(/\s+/g, " ").trim();
+  return !!normalized && !/^(?:unknown(?: (?:author|artist|creator|photographer))?|(?:author|artist|creator|photographer) unknown|not (?:available|known|provided|specified)|n\/?a|unspecified|no (?:author|artist|creator|photographer))$/.test(normalized);
+}
+function readImages(data, requireClearArtist = false) {
+  if (data.error) return [];
+  const results = [];
+  for (const page of [...data.query?.pages || []].sort((a, b) => (a.index || 0) - (b.index || 0))) {
+    const info = page.imageinfo?.[0], meta = info?.extmetadata;
+    const rasterThumbnail = info?.mime === "image/svg+xml" && /\.png(?:\?|$)/.test(info.thumburl || "");
+    if (!info || !meta || !/^image\/(jpeg|png|webp)$/.test(info.mime || "") && !rasterThumbnail || plain(meta.Restrictions?.value)) continue;
+    const publicDomain = plain(meta.License?.value) === "pd" && plain(meta.Copyrighted?.value).toLowerCase() === "false" && plain(meta.UsageTerms?.value).toLowerCase() === "public domain";
+    const licenseUrl = (plain(meta.LicenseUrl?.value) || (publicDomain ? "https://creativecommons.org/publicdomain/mark/1.0/" : "")).replace(/^http:/, "https:").replace(/\/deed\.[a-z-]+$/, "/").replace(/\/?$/, "/");
+    const license = /^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/(1\.0|2\.0|2\.5|3\.0|4\.0)\/$/.exec(licenseUrl);
+    const identifier = license ? `CC-${license[1].toUpperCase()}-${license[2]}` : licenseUrl === "https://creativecommons.org/publicdomain/zero/1.0/" ? "CC0-1.0" : licenseUrl === "https://creativecommons.org/publicdomain/mark/1.0/" ? "PDM-1.0" : "";
+    try {
+      const title = plain(meta.ObjectName?.value) || (page.title || "").replace(/^File:/, "");
+      const creator = plain(meta.Artist?.value);
+      if (requireClearArtist && !clearArtist(creator)) continue;
+      const imageUrl = new URL(info.thumburl || info.url || "");
+      imageUrl.search = "";
+      imageUrl.hash = "";
+      results.push(readCommonsImage({
+        version: 1,
+        url: imageUrl.href,
+        filePage: info.descriptionurl,
+        title,
+        alt: plain(meta.ImageDescription?.value) || title,
+        creator,
+        attribution: plain(meta.Attribution?.value) || plain(meta.Credit?.value) || creator,
+        license: identifier,
+        licenseUrl
+      }));
+    } catch {
+    }
+    if (results.length >= 5) break;
+  }
+  return results;
+}
+
+// relay/open-images.ts
+var sources = { commons: "Wikimedia Commons", openverse: "Openverse", flickr: "Flickr via Openverse", eu: "EU audiovisual library", wellcome: "Wellcome Collection via Openverse", smithsonian: "Smithsonian via Openverse", europeana: "Europeana via Openverse" };
+var euEndpoint = "https://gfdwwnbuul.execute-api.eu-west-1.amazonaws.com/avsportal/avsportal";
+var searchUnavailable = "Search is unavailable. Please retry.";
+function matchesSubject(query, ...values) {
+  const fold = (value) => value.normalize("NFD").toLowerCase().replace(/\p{M}/gu, "");
+  const terms = fold(query).match(/[\p{L}\p{N}]+/gu) || [];
+  const text2 = fold(values.join(" ")).replace(/[^\p{L}\p{N}]+/gu, " ");
+  if (!terms.length) return false;
+  if (terms.length === 1 && terms[0] === "eu") return /\beu\b|\beuropean (?:union|commission|parliament)\b/u.test(text2);
+  const words = new Set(text2.split(/\s+/));
+  return terms.every((term) => words.has(term));
+}
+async function json(url, request, timeout = 12e3) {
+  const response = await request(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) }).catch(() => {
+    throw new Error(searchUnavailable);
+  });
+  if (!response.ok) throw new Error(response.status === 429 ? "Search limit reached. Please retry later." : searchUnavailable);
+  return response.json().catch(() => {
+    throw new Error(searchUnavailable);
+  });
+}
+async function searchOpenverse(query, request = fetch, provider = false, relevantOnly = false) {
+  const url = new URL("https://api.openverse.org/v1/images/");
+  let filter = provider === true ? "flickr" : provider === "wellcome" ? "wellcome_collection" : provider === "europeana" ? "europeana" : "";
+  if (provider === "smithsonian") {
+    const stats = await json(new URL("https://api.openverse.org/v1/images/stats/"), request);
+    if (!Array.isArray(stats)) throw new Error("Invalid provider response.");
+    filter = stats.map((item) => item.source_name || "").filter((name) => /^smithsonian_[a-z_]+$/.test(name)).join(",");
+    if (!filter) throw new Error("Smithsonian search is unavailable.");
+  }
+  url.search = new URLSearchParams({
+    q: query.trim().slice(0, 200),
+    license: "by,by-sa,cc0,pdm",
+    page_size: "10",
+    mature: "false",
+    ...filter ? { source: filter } : { excluded_source: "wikimedia" }
+  }).toString();
+  const data = await json(url, request, 25e3);
+  if (!Array.isArray(data.results)) throw new Error("Invalid image search response.");
+  const images = [];
+  for (const item of data.results) {
+    if (item.mature || !plain(item.source) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(item.id || "") || item.source === "wikimedia" || filter && !filter.split(",").includes(item.source) || relevantOnly && !matchesSubject(query, plain(item.title))) continue;
+    const license = item.license === "cc0" ? "CC0-1.0" : item.license === "pdm" ? "PDM-1.0" : ["by", "by-sa"].includes(item.license || "") ? `CC-${item.license.toUpperCase()}-${item.license_version}` : "";
+    try {
+      images.push(readIllustration({
+        version: 1,
+        source: "openverse",
+        sourceName: `${item.source?.startsWith("smithsonian_") ? "Smithsonian" : item.source === "wellcome_collection" ? "Wellcome Collection" : item.source === "europeana" ? "Europeana" : plain(item.source)} via Openverse`,
+        sourceUrl: `https://api.openverse.org/v1/images/${item.id}/`,
+        url: item.url,
+        filePage: item.foreign_landing_url,
+        title: plain(item.title),
+        alt: plain(item.title),
+        creator: plain(item.creator),
+        attribution: plain(item.attribution),
+        license,
+        licenseUrl: item.license_url
+      }));
+    } catch {
+    }
+    if (images.length >= 5) break;
+  }
+  return images;
+}
+async function searchEuPhotos(query, request = fetch, relevantOnly = false) {
+  const url = new URL(euEndpoint);
+  url.search = new URLSearchParams({
+    kwgg: query.trim().slice(0, 200),
+    type: "PHOTO",
+    hasMedia: "1",
+    wt: "json",
+    index: "1",
+    pagesize: "10",
+    fl: "ref,type,titles_json,summary_json,copyright_json,cc_by_json,cooperator_json,media_json"
+  }).toString();
+  const data = await json(url, request);
+  if (data.responseHeader?.status === 0 && typeof data.responseHeader.QTime === "number" && Object.keys(data).every((key) => key === "responseHeader")) return [];
+  if (!Array.isArray(data.response?.docs)) throw new Error("Invalid EU photo search response.");
+  const images = [];
+  for (const item of data.response.docs) {
+    if (relevantOnly && !matchesSubject(query, plain(item.titles_json?.EN), plain(item.summary_json?.EN))) continue;
+    const holders = item.copyright_json?.holders?.EN, terms = item.cc_by_json;
+    if (item.type !== "PHOTO" || !/^P-\d+\/\d+-\d+$/.test(item.ref || "") || !holders?.length || !holders.every((holder) => ["European Union", "European Commission", "Commission of the European Communities"].includes(holder)) || !terms?.length || terms.some((term) => term.cc_by !== "0" || Object.keys(term.titles || {}).length || Object.keys(term.links || {}).length)) continue;
+    const path = item.media_json?.LOW?.PATH || item.media_json?.MED?.PATH;
+    if (!path || !/^\/\d+\/\d+\/\d+\/[\w-]+\.jpg$/.test(path) || !/^\d{4}$/.test(item.copyright_json?.year || "")) continue;
+    const creator = item.cooperator_json?.PHOTOGRAPHER?.EN?.coop?.map(plain).filter(Boolean).join(", ");
+    if (!creator) continue;
+    const page = `https://audiovisual.ec.europa.eu/en/photo/${item.ref.replace("/", "~2F")}`;
+    const agencies = item.cooperator_json?.AGENCY?.EN?.coop?.map(plain).filter(Boolean).join(", ");
+    try {
+      images.push(readIllustration({
+        version: 1,
+        source: "eu",
+        sourceName: "European Commission audiovisual library",
+        sourceUrl: page,
+        filePage: page,
+        url: `https://ec.europa.eu/avservices/repository/photo${path}`,
+        title: plain(item.titles_json?.EN),
+        alt: plain(item.summary_json?.EN) || plain(item.titles_json?.EN),
+        creator,
+        attribution: `\xA9 European Union, ${item.copyright_json.year}${agencies ? ` \xB7 ${agencies}` : ""}. Thumbnail display.`,
+        license: "CC-BY-4.0",
+        licenseUrl: "https://creativecommons.org/licenses/by/4.0/"
+      }));
+    } catch {
+    }
+    if (images.length >= 5) break;
+  }
+  return images;
+}
+var cache = /* @__PURE__ */ new Map();
+async function searchImages(query, source = "all", suggest = false, request = fetch, onProgress, language = "en") {
+  if (!query.trim()) throw new Error("Enter a person, place or subject to search for.");
+  const issues = [];
+  const completed = [];
+  const snapshot2 = () => {
+    const images = [];
+    for (const image of completed.flat()) {
+      if (!images.some((other) => other.filePage === image.filePage || other.url === image.url)) images.push(image);
+    }
+    return { images: images.slice(0, 30), issues: [...issues] };
+  };
+  const run = async (id) => {
+    const key = JSON.stringify([id, query.trim(), suggest, language]), cached = cache.get(key);
+    if (request === fetch && cached && cached.until > Date.now()) return cached.images;
+    try {
+      const images = id === "commons" ? await searchCommons(query, request, suggest, language, (images2) => onProgress?.({ images: images2, issues: [...issues] })) : id === "eu" ? await searchEuPhotos(query, request, suggest) : await searchOpenverse(query, request, id === "flickr" ? true : ["wellcome", "smithsonian", "europeana"].includes(id) ? id : false, suggest);
+      if (request === fetch) {
+        if (cache.size >= 200) cache.delete(cache.keys().next().value);
+        cache.set(key, { until: Date.now() + 10 * 60 * 1e3, images });
+      }
+      return images;
+    } catch (error) {
+      issues.push(`${sources[id]}: ${error instanceof Error ? error.message : searchUnavailable}`);
+      return [];
+    }
+  };
+  const load2 = async (id) => {
+    completed.push(await run(id));
+    onProgress?.(snapshot2());
+  };
+  if (source !== "all") {
+    await load2(source);
+    return snapshot2();
+  }
+  if (suggest) {
+    await load2("commons");
+    if (snapshot2().images.length) return snapshot2();
+  }
+  await Promise.all((suggest ? ["openverse", "eu"] : ["commons", "openverse", "eu", "wellcome", "smithsonian", "europeana"]).map(load2));
+  return snapshot2();
+}
+
 // news-model.ts
 var SOURCES = Object.freeze([
   { id: "bbc", homepage: "https://www.bbc.com/news", linkLabel: "BBC News", name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
@@ -2117,7 +2158,7 @@ function permittedStories(sourceId, stories, permissions = CONTENT_PERMISSIONS) 
 }
 var STALE_MS = 2 * 60 * 60 * 1e3;
 var CDN_SNAPSHOT_MAX_AGE_MS = 6 * 60 * 60 * 1e3;
-function safeUrl(value) {
+function safeUrl2(value) {
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
@@ -2131,6 +2172,7 @@ function safeUrl(value) {
 var swahiliPublisher = {
   id: "dw",
   name: "DW Kiswahili",
+  homepage: "https://www.dw.com/sw",
   url: "https://rss.dw.com/atom/rss-kis-all"
 };
 async function refreshSwahiliSource(previous) {
@@ -2150,7 +2192,7 @@ async function refreshSwahiliSource(previous) {
     const stories = [];
     for (const entry of feed.querySelectorAll(":scope > entry")) {
       const title = entry.querySelector(":scope > title")?.textContent?.trim();
-      const url = safeUrl(entry.querySelector(':scope > link[rel="alternate"][hreflang="sw"]')?.getAttribute("href"));
+      const url = safeUrl2(entry.querySelector(':scope > link[rel="alternate"][hreflang="sw"]')?.getAttribute("href"));
       if (!title || !url?.startsWith("https://www.dw.com/sw/")) continue;
       const published = entry.querySelector(":scope > published")?.textContent ?? "";
       const timestamp = Date.parse(published);
@@ -2162,19 +2204,8 @@ async function refreshSwahiliSource(previous) {
   }
 }
 
-// swahili-publishers.ts
-var collectedSwahiliPublishers = [
-  { id: "sw-rfi", name: "RFI Kiswahili", url: "https://www.rfi.fr/sw/rss", articleHosts: ["www.rfi.fr"] },
-  { id: "sw-habarileo", name: "HabariLeo", url: "https://habarileo.co.tz/feed/", articleHosts: ["habarileo.co.tz", "www.habarileo.co.tz"] },
-  { id: "sw-bbc", name: "BBC News Swahili", url: "https://feeds.bbci.co.uk/swahili/rss.xml", articleHosts: ["www.bbc.com", "www.bbc.co.uk"] },
-  { id: "sw-voa", name: "VOA Swahili", url: "https://www.voaswahili.com/api/z-_ktl-vomx-tperr-r", articleHosts: ["www.voaswahili.com"] }
-];
-var SWAHILI_CONTENT_PERMISSIONS = Object.freeze(Object.fromEntries(
-  collectedSwahiliPublishers.map((source) => [source.id, Object.freeze({ text: true, summaries: false, images: false })])
-));
-
 // english-atomstr.ts
-import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=692226925838b546";
+import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=841462021a5ff49e";
 var ENGLISH_ATOMSTR_SOURCES = [
   { id: "aljazeera", name: "Al Jazeera", feeds: [{
     url: "https://www.aljazeera.com/xml/rss/all.xml",
@@ -2224,9 +2255,9 @@ function withEnglishAtomstrFallback(displayed, live, embedded, now = Date.now())
 }
 
 // app.ts
-import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions, safeUrl as safeUrl2, safeImageUrl, articleLink as articleLink2, validateSnapshot, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=692226925838b546";
-import relayConfig from "./relay-config.js?v=692226925838b546";
-import { STRINGER_MEDIA } from "./stringer-media.js?v=692226925838b546";
+import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=841462021a5ff49e";
+import relayConfig from "./relay-config.js?v=841462021a5ff49e";
+import { STRINGER_MEDIA } from "./stringer-media.js?v=841462021a5ff49e";
 
 // public-assets.ts
 var PUBLIC_MODULES = ["app", "news-model", "relay-config", "stringer-media", "response", "publications"];
@@ -2349,6 +2380,45 @@ if (sourceSearch) {
 }
 var interval = 5 * 60 * 1e3;
 var snapshot = null;
+var publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
+var publishedSnapshotCacheKey = "stringer:published-snapshot:v1";
+function readPublishedSnapshotCache() {
+  try {
+    const raw = localStorage.getItem(publishedSnapshotCacheKey);
+    if (!raw) return null;
+    return applyContentPermissions2(validateSnapshot2(JSON.parse(raw)));
+  } catch {
+    return null;
+  }
+}
+function savePublishedSnapshotCache(value) {
+  try {
+    const previous = readPublishedSnapshotCache();
+    if (!previous || Date.parse(value.generatedAt) >= Date.parse(previous.generatedAt))
+      localStorage.setItem(publishedSnapshotCacheKey, JSON.stringify(value));
+  } catch {
+  }
+}
+function readPublishedEditionCache() {
+  if (!publishedReader || !localizedEdition) return null;
+  try {
+    const raw = localStorage.getItem(publishedEditionCacheKey);
+    if (!raw) return null;
+    const data = validateEditionFeed(JSON.parse(raw), locale);
+    return Object.values(data.sources).some((source) => source.status === "success" && source.stories.length) ? data : null;
+  } catch {
+    return null;
+  }
+}
+function savePublishedEditionCache(data) {
+  try {
+    localStorage.setItem(publishedEditionCacheKey, JSON.stringify(data));
+  } catch {
+  }
+}
+function newestSourceSuccessAt(sources2) {
+  return Object.values(sources2).flatMap((source) => source.lastSuccessAt ? [Date.parse(source.lastSuccessAt)] : []).filter(Number.isFinite).reduce((newest, at) => Math.max(newest, at), 0);
+}
 var retainedSources = /* @__PURE__ */ new Map();
 function displayedSnapshot() {
   return { ...snapshot, sources: Object.fromEntries(Object.entries(snapshot.sources).map(([id, source]) => [id, retainedSources.get(id) ?? source])) };
@@ -2531,7 +2601,7 @@ async function connectNostr() {
       })
     ]).finally(() => clearTimeout(timer));
     if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("The signer returned an invalid account.");
-    const identity = await import("./relay-reader.js?v=692226925838b546");
+    const identity = await import("./relay-reader.js?v=841462021a5ff49e");
     if (revision !== accountRevision || window.nostr !== signer) return;
     voter = key;
     accountNpub = identity.npubEncode(key);
@@ -3000,7 +3070,7 @@ function renderStories(target, stories, emptyMessage) {
   const wire = target.id === "world-news";
   const trusted = hasSigner() && voter && imageSession?.canVote(voter) ? voter : null;
   for (const [index, story] of stories.entries()) {
-    const url = safeUrl2(story.url);
+    const url = safeUrl3(story.url);
     if (!url) continue;
     const approvedMedia = usePlaceholder ? STRINGER_MEDIA.get(url) : null;
     const localImage = CONTENT_PERMISSIONS2.stringer.images && approvedMedia?.image ? locale !== "en-US" ? new URL(approvedMedia.image, import.meta.url).href : approvedMedia.image : null;
@@ -3299,6 +3369,12 @@ function renderStatuses() {
     }
   }
   const displayed = snapshot ? displayedWorldSources() : null;
+  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS2) {
+    const staleNotice = t("This edition was last verified at {time}. Updates are unavailable; retrying automatically.", {
+      time: formatLocalDateTime(snapshot.generatedAt, locale)
+    });
+    if (!feedback.textContent.includes(staleNotice)) feedback.textContent = feedback.textContent ? `${feedback.textContent} ${staleNotice}` : staleNotice;
+  }
   if (displayed) for (const group of ["world", "stringer"]) {
     const target = requiredElement(`#${group}-status`);
     target.replaceChildren();
@@ -3336,6 +3412,22 @@ function renderStatuses() {
   for (const note of notes) relayDetails.append(element("p", note));
   relayStatus.hidden = notes.length === 0;
 }
+function appendPublisherLinks(list) {
+  const links = element("p", "", "publisher-links");
+  for (const rawSource of publisherSources) {
+    const source = rawSource;
+    const name = source.name;
+    const href = source.homepage;
+    if (!href) continue;
+    const link = element("a", source.linkLabel || name);
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    if (links.childNodes.length) links.append(document.createTextNode(" \xB7 "));
+    links.append(link);
+  }
+  if (links.childNodes.length) list.append(links);
+}
 function renderWorld() {
   if (!snapshot) return;
   const dialogScroll = [...document.querySelectorAll("dialog.image-review[open]")].map((dialog) => ({ id: dialog.id, top: dialog.scrollTop }));
@@ -3360,18 +3452,7 @@ function renderWorld() {
     button.addEventListener("click", enableAllSources);
     list.append(button);
   }
-  if (worldPaused && !localizedEdition) {
-    const links = element("p", "", "publisher-links");
-    for (const { name, homepage, linkLabel } of SOURCES2.filter((source) => source.id !== "stringer")) {
-      const link = element("a", linkLabel || name);
-      link.href = homepage;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      if (links.childNodes.length) links.append(document.createTextNode(" \xB7 "));
-      links.append(link);
-    }
-    list.append(links);
-  }
+  if (worldPaused || allFailed) appendPublisherLinks(list);
   renderStatuses();
   updateStoryVisibility();
   queueMicrotask(() => {
@@ -3403,8 +3484,7 @@ async function loadCdnSnapshot() {
       signal: AbortSignal.timeout(15e3)
     });
     if (!response.ok) return null;
-    const value = applyContentPermissions(validateSnapshot(JSON.parse(await readResponseText(response))));
-    if (snapshotReferenceTime() - Date.parse(value.generatedAt) > CDN_SNAPSHOT_MAX_AGE_MS2) return null;
+    const value = applyContentPermissions2(validateSnapshot2(JSON.parse(await readResponseText(response))));
     for (const [id, image] of Object.entries(value.illustrations ?? {})) {
       try {
         value.illustrations[id] = readIllustration({ ...image });
@@ -3412,6 +3492,7 @@ async function loadCdnSnapshot() {
         delete value.illustrations[id];
       }
     }
+    savePublishedSnapshotCache(value);
     return value;
   } catch {
     return null;
@@ -3420,6 +3501,10 @@ async function loadCdnSnapshot() {
 async function load() {
   if (localizedEdition) return loadLocalized();
   if (loading) return;
+  if (publishedReader && !snapshot) {
+    snapshot = readPublishedSnapshotCache();
+    if (snapshot) render();
+  }
   loading = true;
   lastAttempt = Date.now();
   loadStarted = performance.now();
@@ -3435,7 +3520,7 @@ async function load() {
   try {
     let next;
     if (relayConfig.enabled && !publishedReader) {
-      const reader = await import("./relay-reader.js?v=692226925838b546");
+      const reader = await import("./relay-reader.js?v=841462021a5ff49e");
       ImageSessionClass = reader.ImageSession;
       searchImages2 = reader.searchImages;
       commonsSubject2 = reader.commonsSubject;
@@ -3501,6 +3586,7 @@ async function load() {
       renderStories(requiredElement("#world-news"), stories, "");
       updateStoryVisibility();
       requiredElement("#world-status").textContent = stories.length ? "Live headlines unavailable. Showing cached headlines." : t("Headlines unavailable.");
+      if (!stories.length) appendPublisherLinks(requiredElement("#world-news"));
       if (!showingEmbeddedStringer) requiredElement("#stringer-status").textContent = t("Courageous stories unavailable. You can still visit the Stringer collection below.");
     }
   } finally {
@@ -3527,8 +3613,13 @@ async function refreshPublishedHeadlines() {
       signal: AbortSignal.timeout(15e3)
     });
     if (!response.ok) throw new Error("Published headlines unavailable");
-    const data = JSON.parse(await readResponseText(response));
-    if (!(Date.parse(data.generatedAt) >= snapshotReferenceTime() - CDN_SNAPSHOT_MAX_AGE_MS2)) throw new Error("Expired edition");
+    const data = validateEditionFeed(JSON.parse(await readResponseText(response)), locale);
+    const hasVerifiedStories = Object.values(data.sources).some((source) => source.status === "success" && source.stories.length > 0);
+    if (!hasVerifiedStories) throw new Error("Published edition is empty");
+    if (Date.parse(data.generatedAt) < Date.parse(snapshot.generatedAt))
+      throw new Error("Published edition is older than the retained edition");
+    const newerEdition = Date.parse(data.generatedAt) > Date.parse(snapshot.generatedAt);
+    if (newerEdition) snapshot.generatedAt = data.generatedAt;
     publishedThumbnails = readPublishedThumbnails(data.thumbnails);
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -3537,6 +3628,7 @@ async function refreshPublishedHeadlines() {
       const previous = snapshot.sources[id];
       snapshot.sources[id] = next && (next.status === "success" || next.stories.length) ? next : { ...previous, status: "failure" };
     }
+    if (newerEdition) savePublishedEditionCache(data);
   } catch {
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -3555,17 +3647,20 @@ async function loadLocalized() {
   document.querySelectorAll(".story-list").forEach((list) => list.setAttribute("aria-busy", "true"));
   let redraw;
   try {
-    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=692226925838b546");
+    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=841462021a5ff49e");
     if (!snapshot) {
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const initialSource = { stories: [], status: "loading", lastSuccessAt: null, attemptedAt: now, error: null };
-      const sources2 = reader ? reader.cachedAtomstrSources(mirrorSources) : Object.fromEntries(publisherSources.map((source) => [source.id, { ...initialSource }]));
-      for (const source of Object.values(sources2)) source.status = "loading";
+      const retainedEdition = readPublishedEditionCache();
+      const sources2 = retainedEdition ? { ...Object.fromEntries(publisherSources.map((source) => [source.id, { ...initialSource, status: "failure" }])), ...retainedEdition.sources } : reader ? reader.cachedAtomstrSources(mirrorSources) : Object.fromEntries(publisherSources.map((source) => [source.id, { ...initialSource }]));
+      for (const source of Object.values(sources2)) if (!retainedEdition) source.status = "loading";
       if (swahiliEdition) {
         const data = document.querySelector("#swahili-headlines");
         const collected = JSON.parse(data?.textContent || "{}");
         for (const source of collectedSwahiliPublishers) {
-          sources2[source.id] = collected[source.id] ?? { ...initialSource, status: "failure", error: "Publisher feed unavailable" };
+          const embedded = collected[source.id];
+          const retained = sources2[source.id];
+          sources2[source.id] = embedded && (!retained?.lastSuccessAt || embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt) ? embedded : retained ?? { ...initialSource, status: "failure", error: "Publisher feed unavailable" };
         }
       } else {
         const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
@@ -3576,7 +3671,13 @@ async function loadLocalized() {
           if (stories.length) sources2[id] = { ...cached, stories, lastSuccessAt: entry.lastSuccessAt };
         }
       }
-      snapshot = { schemaVersion: 2, generatedAt: now, sources: { ...sources2, stringer: initialSource } };
+      const retainedAt = retainedEdition?.generatedAt ?? (newestSourceSuccessAt(sources2) ? new Date(newestSourceSuccessAt(sources2)).toISOString() : (/* @__PURE__ */ new Date(0)).toISOString());
+      const cachedStringer = publishedReader ? readPublishedSnapshotCache()?.sources.stringer : void 0;
+      snapshot = { schemaVersion: 2, generatedAt: retainedAt, sources: { ...sources2, stringer: cachedStringer ?? initialSource } };
+      if (retainedEdition) {
+        publishedThumbnails = readPublishedThumbnails(retainedEdition.thumbnails);
+        localizedThumbnailResponseReceived = true;
+      }
       renderWorld();
       render();
     }
@@ -3598,7 +3699,7 @@ async function loadLocalized() {
         try {
           let original;
           if (relayConfig.enabled && !publishedReader) {
-            const relay = await import("./relay-reader.js?v=692226925838b546");
+            const relay = await import("./relay-reader.js?v=841462021a5ff49e");
             const cached = relay.cachedRelaySnapshot(relayConfig);
             if (cached) {
               snapshot.sources.stringer = cached.sources.stringer;
@@ -3612,7 +3713,7 @@ async function loadLocalized() {
           } else {
             const response = await fetch(new URL("./data/news.json", import.meta.url), { cache: "no-cache", credentials: "omit", signal: AbortSignal.timeout(15e3) });
             if (!response.ok) throw new Error("Unavailable collection");
-            original = applyContentPermissions(validateSnapshot(JSON.parse(await readResponseText(response))));
+            original = applyContentPermissions2(validateSnapshot2(JSON.parse(await readResponseText(response))));
           }
           snapshot.sources.stringer = original.sources.stringer;
         } catch {
@@ -3653,7 +3754,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastAttempt >= interval) load();
 });
 if (publishedReader) searchImages2 = searchImages;
-else if (localizedEdition) void import("./relay-reader.js?v=692226925838b546").then((reader) => {
+else if (localizedEdition) void import("./relay-reader.js?v=841462021a5ff49e").then((reader) => {
   searchImages2 = reader.searchImages;
   loadSuggestions();
 }, () => suggestionQueue.clear());
