@@ -62,7 +62,7 @@ const chinese: Readonly<Record<string, string>> = {
   'Explore the Stringer collection': '浏览 Stringer 栏目',
   'Enable JavaScript to load the news collection, or': '启用 JavaScript 以加载新闻栏目，或',
   'read Courageous Stories on Stringer’s website': '前往 Stringer 网站阅读勇气报道',
-  'The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.': 'Stringer 基金会（雇主识别号 EIN：33-4278131）是符合美国 501(c)(3) 条款的非营利组织。',
+  'The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131': 'Stringer 基金会是一家拥有美国 501(c)3 资格的非营利组织，领导着一个由勇敢记者组成的全球社群。其 Journalism SOS 影响力模式为记者提供至关重要的稳定性、传播支持和安全保障。Stringer 奖旨在成为全球最具声望的记者奖项。雇主识别号（EIN）：33-4278131',
   'Support courageous journalism': '支持勇敢的新闻报道',
   'Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.': '支持勇敢新闻事业的发展，培育新一代勇敢的记者。',
   'Footer navigation': '页脚导航', 'Explore Stringer': '了解 Stringer',

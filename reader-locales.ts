@@ -91,7 +91,7 @@ const portuguese: Readonly<Record<string, string>> = {
   'Explore the Stringer collection': 'Explore a coleção da Stringer',
   'Enable JavaScript to load the news collection, or': 'Ative o JavaScript para carregar as notícias ou',
   'read Courageous Stories on Stringer’s website': 'leia as reportagens corajosas no site da Stringer',
-  'The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.': 'A The Stringer Foundation (EIN: 33-4278131) é uma organização sem fins lucrativos 501(c)(3).',
+  'The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131': 'A The Stringer Foundation é uma organização sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos repórteres estabilidade, visibilidade e segurança essenciais. Os Prêmios Stringer aspiram a ser o principal prêmio mundial para jornalistas. EIN: 33-4278131',
   'Support courageous journalism': 'Apoie o jornalismo corajoso',
   'Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.': 'Contribua para ampliar o jornalismo corajoso e apoiar a próxima geração de repórteres.',
   'Footer navigation': 'Navegação do rodapé', 'Explore Stringer': 'Conheça a Stringer',
@@ -100,6 +100,7 @@ const portuguese: Readonly<Record<string, string>> = {
   'Preview images, including social media cards, belong to their rights holders. No endorsement or reuse rights implied. Rights or removal:': 'As imagens de prévia, incluindo cartões de redes sociais, pertencem aos respectivos titulares. A exibição não implica endosso nem direitos de reutilização. Direitos ou remoção:',
 };
 const portugal: Readonly<Record<string, string>> = {
+  'The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131': 'A The Stringer Foundation é uma organização sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos repórteres estabilidade, visibilidade e segurança essenciais. Os Prémios Stringer aspiram a ser o principal prémio mundial para jornalistas. EIN: 33-4278131',
   'Loading · {seconds} s elapsed': 'A carregar · {seconds} s decorridos',
   'loading · {seconds} s elapsed · {received}/{total} stories': 'a carregar · {seconds} s decorridos · {received}/{total} notícias',
   'Checking for updates…': 'A verificar atualizações…',

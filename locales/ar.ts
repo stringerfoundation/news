@@ -62,7 +62,7 @@ const arabic: Readonly<Record<string, string>> = {
   'Explore the Stringer collection': 'استكشف مجموعة Stringer',
   'Enable JavaScript to load the news collection, or': 'فعّل JavaScript لتحميل مجموعة الأخبار، أو',
   'read Courageous Stories on Stringer’s website': 'اقرأ القصص الجريئة على موقع Stringer',
-  'The Stringer Foundation (EIN: 33-4278131) is a 501(c)(3) non-profit organization.': 'مؤسسة Stringer (رقم تعريف صاحب العمل EIN: 33-4278131) منظمة غير ربحية بموجب المادة 501(c)(3).',
+  'The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131': 'مؤسسة Stringer منظمة غير ربحية تتمتع بوضع 501(c)3 وتقود مجتمعًا عالميًا من الصحفيين الشجعان. ويوفر نموذج الأثر Journalism SOS للمراسلين الاستقرار والتواصل والأمان الضرورية لعملهم. وتسعى جوائز Stringer إلى أن تكون الجائزة العالمية الأبرز للصحفيين. رقم تعريف صاحب العمل (EIN): 33-4278131',
   'Support courageous journalism': 'ادعم الصحافة الجريئة',
   'Contribute to scaling up courageous journalism and nurturing the next generation of brave reporters.': 'ساهم في توسيع نطاق الصحافة الجريئة ورعاية الجيل القادم من الصحفيين الشجعان.',
   'Footer navigation': 'التنقل في التذييل', 'Explore Stringer': 'اكتشف Stringer',
