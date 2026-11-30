@@ -1245,10 +1245,9 @@ async function loadLocalized() {
         const collected = JSON.parse(data?.textContent || '{}') as Record<string, SourceState>;
         for (const source of collectedSwahiliPublishers) {
           const embedded = collected[source.id];
-          const retained = sources[source.id];
-          sources[source.id] = embedded && (!retained?.lastSuccessAt ||
-            (embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt))
-            ? embedded : retained ?? {...initialSource, status: 'failure', error: 'Publisher feed unavailable'};
+          const retained = sources[source.id]!;
+          if (embedded && (!retained.lastSuccessAt ||
+            (embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt))) sources[source.id] = embedded;
         }
       } else {
         const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;

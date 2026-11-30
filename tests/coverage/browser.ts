@@ -25,8 +25,7 @@ if (coverageDirectory) {
     browser.newPage = async options => {
       const page = await newPage(options), closePage = page.close.bind(page);
       await page.coverage.startJSCoverage({resetOnNavigation: false});
-      const flush = async () => {
-        if (!pending.delete(page)) return;
+      const capture = async () => {
         const entries = await page.coverage.stopJSCoverage();
         const result: Profiler.ScriptCoverage[] = [];
         for (const entry of entries) {
@@ -47,6 +46,14 @@ if (coverageDirectory) {
         }
         await mkdir(coverageDirectory, {recursive: true});
         await writeFile(resolve(coverageDirectory, `coverage-browser-${process.pid}-${randomUUID()}.json`), JSON.stringify(mergeProcessCovs(result.map(entry => ({result: [entry]})))));
+      };
+      const flush = async () => { if (pending.delete(page)) await capture(); };
+      // A reload destroys the old document's execution counters.
+      const reload = page.reload.bind(page);
+      page.reload = async options => {
+        await capture();
+        await page.coverage.startJSCoverage({resetOnNavigation: false});
+        return reload(options);
       };
       pending.set(page, flush);
       page.close = async options => {await flush(); return closePage(options);};

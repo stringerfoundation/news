@@ -20,6 +20,10 @@ interface LocalizedFixtureOptions {
   proxy?: boolean;
   omitOptions?: boolean;
   cacheThrows?: boolean;
+  publishedEditionCache?: string;
+  clockTime?: string;
+  swahiliEmbedded?: Record<string, SourceState>;
+  publishedSnapshotCache?: Snapshot;
   mirrorCache?: Record<string, SourceState>;
   fallback?: Record<string, Pick<SourceState, 'stories' | 'lastSuccessAt'>>;
   cachedCollection?: Snapshot;
@@ -60,12 +64,14 @@ async function setup(t: TestContext, locale: string, options: LocalizedFixtureOp
   const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 375, height: 900}});
-  await page.clock.install();
+  await page.clock.install(options.clockTime ? {time: options.clockTime} : {});
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(options => {
     Object.assign(window, options);
     if (options.saved !== undefined) localStorage.setItem(`stringer-disabled-sources-${options.locale.startsWith('pt-') ? 'pt' : options.locale}-v1`, options.saved);
+    if (options.publishedEditionCache !== undefined) localStorage.setItem(`stringer:published-edition:${options.locale}:v1`, options.publishedEditionCache);
+    if (options.publishedSnapshotCache !== undefined) localStorage.setItem('stringer:published-snapshot:v1', JSON.stringify(options.publishedSnapshotCache));
     if (options.storageDenied) Object.defineProperty(window, 'localStorage', {get() {throw new Error('Storage unavailable');}});
   }, {...options, locale});
   let failStatic = options.failStatic;
@@ -82,6 +88,10 @@ async function setup(t: TestContext, locale: string, options: LocalizedFixtureOp
     if (file === 'relay-config.js') return route.fulfill({contentType: 'text/javascript', body: `export default {enabled:${Boolean(options.relay)}};`});
     if (file === 'data/news.json') return failStatic ? route.fulfill({status: 503}) : route.fulfill({json: collection()});
     let body = file.endsWith('.js') ? await readerSource(file) : await readFile(`_site/${file}`, 'utf8');
+    if (file.endsWith('index.html') && options.swahiliEmbedded) {
+      body = body.replace(/<script[^>]*id="swahili-headlines"[^>]*>[\s\S]*?<\/script>/, '')
+        .replace('</body>', () => `<script id="swahili-headlines" type="application/json">${JSON.stringify(options.swahiliEmbedded)}</script></body>`);
+    }
     if (file.endsWith('index.html') && options.proxy) body = body.replace('<head>', '<head><base href="/news-assets/">');
     if (file.endsWith('index.html') && options.omitOptions) body = body.replace('id="source-options"', 'id="unavailable-options"');
     if (file.endsWith('index.html') && options.fallback) {
@@ -266,4 +276,59 @@ test('published editions report an expired headline collection', async t => {
   await ready(page);
   assert.equal(await page.locator('#world-news article').count(), 0);
   assert.equal(await page.evaluate(() => window.mirrorCalls), undefined);
+});
+
+test('published localized editions restore valid edition and Stringer caches during an outage', async t => {
+  const locale = 'fr', first = EDITION_SOURCES.fr![0]!;
+  const cachedEdition = {generatedAt: at, sources: {[first.id]: entry([story('Retained published headline')])}};
+  const cachedCollection = collection();
+  for (const source of Object.values(cachedCollection.sources)) source.lastSuccessAt = at;
+  cachedCollection.sources.stringer = entry([{...story('Retained Stringer reporting'), credits: 'Reporter', summary: 'Reporting', atomstr: false}]);
+  const {page, errors} = await setup(t, locale, {
+    published: true, failStatic: true, clockTime: at,
+    publishedEditionCache: JSON.stringify(cachedEdition),
+    publishedSnapshotCache: cachedCollection,
+  });
+  await ready(page);
+  assert.ok((await page.locator('#world-news h3').allTextContents()).includes('Retained published headline'));
+  assert.ok((await page.locator('#stringer-news h3').allTextContents()).includes('Retained Stringer reporting'));
+  assert.deepEqual(errors, []);
+});
+
+test('published localized editions ignore corrupt and empty persisted edition caches', async t => {
+  for (const raw of ['{corrupt', JSON.stringify({generatedAt: at, sources: {}})]) {
+    const {page, errors} = await setup(t, 'fr', {
+      published: true, failStatic: true, publishedEditionCache: raw,
+    });
+    await ready(page);
+    assert.equal(await page.locator('#world-news article').count(), 0);
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('published edition cache writes remain optional when browser storage is denied', async t => {
+  const first = EDITION_SOURCES.fr![0]!;
+  const {page, errors} = await setup(t, 'fr', {
+    published: true, storageDenied: true, clockTime: at,
+    mirrorCache: {[first.id]: entry([story('Fresh published headline')])},
+  });
+  await ready(page);
+  assert.ok((await page.locator('#world-news h3').allTextContents()).includes('Fresh published headline'));
+  assert.deepEqual(errors, []);
+});
+
+test('Swahili offline startup compares each embedded source with its saved collection', async t => {
+  const cached = entry([story('Saved headline')]);
+  const older = {...entry([story('Older embedded headline')]), lastSuccessAt: '2026-10-18T12:00:00.000Z'};
+  const newer = {...entry([{...story('Newer embedded headline'), url: 'https://publisher.example/newer'}]), lastSuccessAt: '2026-10-20T12:00:00.000Z'};
+  const {page} = await setup(t, 'sw', {
+    published: true, failStatic: true, clockTime: at,
+    publishedEditionCache: JSON.stringify({generatedAt: at, sources: {'sw-rfi': cached, 'sw-bbc': cached}}),
+    swahiliEmbedded: {'sw-rfi': older, 'sw-bbc': newer},
+  });
+  await ready(page);
+  const titles = await page.locator('#world-news h3').allTextContents();
+  assert.ok(titles.includes('Saved headline'));
+  assert.ok(titles.includes('Newer embedded headline'));
+  assert.ok(!titles.includes('Older embedded headline'));
 });
