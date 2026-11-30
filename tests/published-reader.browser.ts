@@ -180,7 +180,7 @@ test('public editions read CDN files on first load, refresh and outage without r
     const failure = page.waitForResponse('**/data/news.json');
     await page.clock.fastForward(300000);
     await failure; await ready();
-    assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer2');
+    assert.equal(await page.locator('#stringer-news h3').first().textContent(), path === 'fr' ? 'stringer4' : 'stringer2');
     assert.deepEqual(sockets, []);
     assert.deepEqual(externalSearches, []);
     assert.equal(files.filter(file => file === 'data/news.json').length, path === 'fr' ? 5 : path ? 3 : 4);
@@ -212,6 +212,13 @@ test('public editions read CDN files on first load, refresh and outage without r
       await recovered;
       await page.waitForFunction(() => document.querySelector('#refresh-status')?.textContent === '');
       assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer4');
+      offline = true;
+      await page.clock.setSystemTime(new Date(Date.parse(at) + 32 * 60 * 60_000));
+      await page.reload();
+      await page.locator('#stringer-news h3').filter({hasText: 'stringer4'}).waitFor();
+      await page.locator('#world-news[aria-busy="false"]').waitFor();
+      assert.match(await page.locator('#refresh-status').textContent() || '', /last verified at .* (UTC|GMT)/);
+      assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer4', 'English cold reload keeps its cached verified collection offline');
     }
     if (path === 'fr') {
       await page.clock.setSystemTime(new Date(Date.parse(at) + 48 * 60 * 60_000));
@@ -219,7 +226,7 @@ test('public editions read CDN files on first load, refresh and outage without r
       await page.reload();
       await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).waitFor();
       await page.locator('#stringer-news[aria-busy="false"]').waitFor();
-      assert.match(await page.locator('#refresh-status').textContent() || '', /verified at .* (UTC|GMT)/);
+      assert.match(await page.locator('#refresh-status').textContent() || '', /vérifiée.*\d{1,2}:\d{2} UTC/);
       assert.ok(await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).count(), 'A cold reload retains the previously verified edition while offline');
     }
     await page.close();

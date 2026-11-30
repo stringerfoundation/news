@@ -16,8 +16,7 @@ async function loadEdition(site: string, edition: Edition, path: string) {
   if (bytes.length > MAX_RESPONSE_BYTES) throw new Error('Feed exceeds reader response limit');
   const feed = validateEditionFeed(JSON.parse(bytes.toString()), edition.locale);
   if (Date.parse(feed.generatedAt) > Date.now() + 60_000) throw new Error('Future edition timestamp');
-  if (!Object.entries(feed.sources).some(([id, s]) => id !== 'stringer' && s.status === 'success' && s.stories.length))
-    throw new Error('No verified headlines');
+  const verified = Object.entries(feed.sources).some(([id, s]) => id !== 'stringer' && s.status === 'success' && s.stories.length);
   const assets = new Map<string, Buffer>();
   for (const thumbnail of Object.values(feed.thumbnails ?? {})) {
     if (thumbnail === null) continue;
@@ -28,7 +27,7 @@ async function loadEdition(site: string, edition: Edition, path: string) {
     if (!thumbnail.file.endsWith('/' + createHash('sha256').update(data).digest('hex') + '.webp')) throw new Error('Thumbnail checksum mismatch');
     assets.set(thumbnail.file, data);
   }
-  return {feed, assets};
+  return {feed, assets, verified};
 }
 
 async function updateEmbedded(site: string, edition: Edition, feed: EditionFeed) {
@@ -52,12 +51,12 @@ export async function overlayFeed(base: string, candidate: string, editions: rea
       console.warn('Keeping previous edition', path, error.message);
       return null;
     });
-    if (!next) {
+    if (!next?.verified) {
       if (!prior) throw new Error('No verified edition for ' + path);
       for (const name of prior.assets.keys()) referenced.add(name);
       continue;
     }
-    const useCandidate = !prior || Date.parse(next.feed.generatedAt) > Date.parse(prior.feed.generatedAt);
+    const useCandidate = !prior?.verified || Date.parse(next.feed.generatedAt) > Date.parse(prior.feed.generatedAt);
     const chosen = useCandidate ? next : prior!;
     const fallback = useCandidate ? prior : next;
     let restored = false;

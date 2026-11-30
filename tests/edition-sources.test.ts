@@ -5,6 +5,8 @@ import { EDITION_SOURCES, sourcesForLocale } from '../edition-sources.ts';
 import { parseAtomstrEvent } from '../relay/atomstr-reader.ts';
 import type { AtomstrSource } from '../relay/types.ts';
 import { safeUrl } from '../news-model.ts';
+import { collectedSwahiliPublishers } from '../swahili-publishers.ts';
+import { swahiliPublisher } from '../sources/sw.ts';
 
 const localizedEditions = ['fr', 'es', 'ar', 'zh', 'ru', 'nl', 'de'] as const;
 
@@ -31,6 +33,14 @@ test('each localized edition has a distinct, safe catalogue with pinned feed ide
         feedPairs.add(pair);
       }
     }
+  }
+});
+
+test('Kiswahili publisher links use configured HTTPS homepages rather than RSS endpoints', () => {
+  for (const source of [swahiliPublisher, ...collectedSwahiliPublishers]) {
+    assert.ok(safeUrl(source.homepage), `${source.id} has a configured safe homepage`);
+    assert.equal(new URL(source.homepage).protocol, 'https:');
+    assert.notEqual(source.homepage, source.url, `${source.id} links to the publisher site, not its feed`);
   }
 });
 

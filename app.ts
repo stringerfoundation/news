@@ -118,6 +118,21 @@ if (sourceSearch) {
 const interval = 5 * 60 * 1000;
 let snapshot: Snapshot | null = null;
 const publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
+const publishedSnapshotCacheKey = 'stringer:published-snapshot:v1';
+function readPublishedSnapshotCache(): Snapshot | null {
+  try {
+    const raw = localStorage.getItem(publishedSnapshotCacheKey);
+    if (!raw) return null;
+    return applyContentPermissions(validateSnapshot(JSON.parse(raw)));
+  } catch { return null; }
+}
+function savePublishedSnapshotCache(value: Snapshot) {
+  try {
+    const previous = readPublishedSnapshotCache();
+    if (!previous || Date.parse(value.generatedAt) >= Date.parse(previous.generatedAt))
+      localStorage.setItem(publishedSnapshotCacheKey, JSON.stringify(value));
+  } catch { /* The edition remains available in memory if storage is unavailable. */ }
+}
 function readPublishedEditionCache() {
   if (!publishedReader || !localizedEdition) return null;
   try {
@@ -958,10 +973,12 @@ function renderStatuses() {
     }
   }
   const displayed = snapshot ? displayedWorldSources() : null;
-  if (snapshot && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS) {
-    feedback.textContent = t('This edition was last verified at {time}. Updates are unavailable; retrying automatically.', {
+  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS) {
+    const staleNotice = t('This edition was last verified at {time}. Updates are unavailable; retrying automatically.', {
       time: formatLocalDateTime(snapshot.generatedAt, locale),
     });
+    if (!feedback.textContent.includes(staleNotice)) feedback.textContent = feedback.textContent
+      ? `${feedback.textContent} ${staleNotice}` : staleNotice;
   }
   if (displayed) for (const group of ['world', 'stringer']) {
     const target = requiredElement(`#${group}-status`); target.replaceChildren();
@@ -1002,9 +1019,9 @@ function renderStatuses() {
 function appendPublisherLinks(list: HTMLElement) {
   const links = element('p', '', 'publisher-links');
   for (const rawSource of publisherSources) {
-    const source = rawSource as {id?: string; name: string; url?: string; homepage?: string; linkLabel?: string; feeds?: unknown};
+    const source = rawSource as {name: string; homepage?: string; linkLabel?: string};
     const name = source.name;
-    const href = source.homepage || (source.id === 'dw' ? 'https://www.dw.com/sw' : 'feeds' in source ? undefined : source.url);
+    const href = source.homepage;
     if (!href) continue;
     const link = element('a', source.linkLabel || name); link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
     if (links.childNodes.length) links.append(document.createTextNode(' · '));
@@ -1061,6 +1078,7 @@ async function loadCdnSnapshot(): Promise<Snapshot | null> {
       try { value.illustrations![id] = readIllustration({...image}); }
       catch { delete value.illustrations![id]; }
     }
+    savePublishedSnapshotCache(value);
     return value;
   } catch {
     return null;
@@ -1069,6 +1087,10 @@ async function loadCdnSnapshot(): Promise<Snapshot | null> {
 async function load() {
   if (localizedEdition) return loadLocalized();
   if (loading) return;
+  if (publishedReader && !snapshot) {
+    snapshot = readPublishedSnapshotCache();
+    if (snapshot) render();
+  }
   loading = true; lastAttempt = Date.now();
   loadStarted = performance.now();
   loadStage = t(snapshot ? 'Checking for updates…' : 'Loading news…');
@@ -1177,9 +1199,11 @@ async function refreshPublishedHeadlines() {
     if (!response.ok) throw new Error('Published headlines unavailable');
     const data = validateEditionFeed(JSON.parse(await readResponseText(response)), locale);
     const hasVerifiedStories = Object.values(data.sources).some(source => source.status === 'success' && source.stories.length > 0);
-    if (!hasVerifiedStories || Date.parse(data.generatedAt) <= Date.parse(snapshot!.generatedAt))
-      throw new Error('Published edition is empty or older than the retained edition');
-    snapshot!.generatedAt = data.generatedAt;
+    if (!hasVerifiedStories) throw new Error('Published edition is empty');
+    if (Date.parse(data.generatedAt) < Date.parse(snapshot!.generatedAt))
+      throw new Error('Published edition is older than the retained edition');
+    const newerEdition = Date.parse(data.generatedAt) > Date.parse(snapshot!.generatedAt);
+    if (newerEdition) snapshot!.generatedAt = data.generatedAt;
     publishedThumbnails = readPublishedThumbnails(data.thumbnails);
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1188,7 +1212,7 @@ async function refreshPublishedHeadlines() {
       const previous = snapshot!.sources[id]!;
       snapshot!.sources[id] = next && (next.status === 'success' || next.stories.length) ? next : {...previous, status: 'failure'};
     }
-    savePublishedEditionCache(data);
+    if (newerEdition) savePublishedEditionCache(data);
   } catch {
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1219,7 +1243,11 @@ async function loadLocalized() {
         const data = document.querySelector<HTMLScriptElement>('#swahili-headlines');
         const collected = JSON.parse(data?.textContent || '{}') as Record<string, SourceState>;
         for (const source of collectedSwahiliPublishers) {
-          sources[source.id] = collected[source.id] ?? {...initialSource, status: 'failure', error: 'Publisher feed unavailable'};
+          const embedded = collected[source.id];
+          const retained = sources[source.id];
+          sources[source.id] = embedded && (!retained?.lastSuccessAt ||
+            (embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt))
+            ? embedded : retained ?? {...initialSource, status: 'failure', error: 'Publisher feed unavailable'};
         }
       } else {
         const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
@@ -1231,7 +1259,8 @@ async function loadLocalized() {
         }
       }
       const retainedAt = retainedEdition?.generatedAt ?? (newestSourceSuccessAt(sources) ? new Date(newestSourceSuccessAt(sources)).toISOString() : new Date(0).toISOString());
-      snapshot = {schemaVersion: 2, generatedAt: retainedAt, sources: {...sources, stringer: initialSource}};
+      const cachedStringer = publishedReader ? readPublishedSnapshotCache()?.sources.stringer : undefined;
+      snapshot = {schemaVersion: 2, generatedAt: retainedAt, sources: {...sources, stringer: cachedStringer ?? initialSource}};
       if (retainedEdition) {
         publishedThumbnails = readPublishedThumbnails(retainedEdition.thumbnails);
         localizedThumbnailResponseReceived = true;
