@@ -1681,7 +1681,7 @@ function sourcesForLocale(language) {
 }
 
 // published-feed.ts
-import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=2d8ca3f9918663ee";
+import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=3321cc86f823a58b";
 
 // swahili-publishers.ts
 var collectedSwahiliPublishers = [
@@ -2205,7 +2205,7 @@ async function refreshSwahiliSource(previous) {
 }
 
 // english-atomstr.ts
-import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=2d8ca3f9918663ee";
+import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=3321cc86f823a58b";
 var ENGLISH_ATOMSTR_SOURCES = [
   { id: "aljazeera", name: "Al Jazeera", feeds: [{
     url: "https://www.aljazeera.com/xml/rss/all.xml",
@@ -2255,9 +2255,9 @@ function withEnglishAtomstrFallback(displayed, live, embedded, now = Date.now())
 }
 
 // app.ts
-import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=2d8ca3f9918663ee";
-import relayConfig from "./relay-config.js?v=2d8ca3f9918663ee";
-import { STRINGER_MEDIA } from "./stringer-media.js?v=2d8ca3f9918663ee";
+import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=3321cc86f823a58b";
+import relayConfig from "./relay-config.js?v=3321cc86f823a58b";
+import { STRINGER_MEDIA } from "./stringer-media.js?v=3321cc86f823a58b";
 
 // public-assets.ts
 var PUBLIC_MODULES = ["app", "news-model", "relay-config", "stringer-media", "response", "publications"];
@@ -2602,7 +2602,7 @@ async function connectNostr() {
       })
     ]).finally(() => clearTimeout(timer));
     if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("The signer returned an invalid account.");
-    const identity = await import("./relay-reader.js?v=2d8ca3f9918663ee");
+    const identity = await import("./relay-reader.js?v=3321cc86f823a58b");
     if (revision !== accountRevision || window.nostr !== signer) return;
     voter = key;
     accountNpub = identity.npubEncode(key);
@@ -3521,7 +3521,7 @@ async function load() {
   try {
     let next;
     if (relayConfig.enabled && !publishedReader) {
-      const reader = await import("./relay-reader.js?v=2d8ca3f9918663ee");
+      const reader = await import("./relay-reader.js?v=3321cc86f823a58b");
       ImageSessionClass = reader.ImageSession;
       searchImages2 = reader.searchImages;
       commonsSubject2 = reader.commonsSubject;
@@ -3648,7 +3648,7 @@ async function loadLocalized() {
   document.querySelectorAll(".story-list").forEach((list) => list.setAttribute("aria-busy", "true"));
   let redraw;
   try {
-    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=2d8ca3f9918663ee");
+    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=3321cc86f823a58b");
     if (!snapshot) {
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const initialSource = { stories: [], status: "loading", lastSuccessAt: null, attemptedAt: now, error: null };
@@ -3661,7 +3661,7 @@ async function loadLocalized() {
         for (const source of collectedSwahiliPublishers) {
           const embedded = collected[source.id];
           const retained = sources2[source.id];
-          sources2[source.id] = embedded && (!retained?.lastSuccessAt || embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt) ? embedded : retained ?? { ...initialSource, status: "failure", error: "Publisher feed unavailable" };
+          if (embedded && (!retained.lastSuccessAt || embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt)) sources2[source.id] = embedded;
         }
       } else {
         const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
@@ -3700,7 +3700,7 @@ async function loadLocalized() {
         try {
           let original;
           if (relayConfig.enabled && !publishedReader) {
-            const relay = await import("./relay-reader.js?v=2d8ca3f9918663ee");
+            const relay = await import("./relay-reader.js?v=3321cc86f823a58b");
             const cached = relay.cachedRelaySnapshot(relayConfig);
             if (cached) {
               snapshot.sources.stringer = cached.sources.stringer;
@@ -3755,7 +3755,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastAttempt >= interval) load();
 });
 if (publishedReader) searchImages2 = searchImages;
-else if (localizedEdition) void import("./relay-reader.js?v=2d8ca3f9918663ee").then((reader) => {
+else if (localizedEdition) void import("./relay-reader.js?v=3321cc86f823a58b").then((reader) => {
   searchImages2 = reader.searchImages;
   loadSuggestions();
 }, () => suggestionQueue.clear());
