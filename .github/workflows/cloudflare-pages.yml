@@ -5,7 +5,7 @@ on:
     types: [completed]
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cloudflare-pages
   cancel-in-progress: false
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       actions: read
     environment: cloudflare-pages
     env:
@@ -37,6 +37,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+      - run: pnpm install --frozen-lockfile
       - name: Download and validate this run's checked artifact
         id: prepare
         env:
@@ -54,7 +55,7 @@ jobs:
           if len(checked) != 1 or checked[0]['size_in_bytes'] > publisher['MAX_BYTES']:
               raise ValueError('Expected one downloadable checked site artifact within the size limit')
 
-          destination = Path(os.environ['RUNNER_TEMP']) / 'cloudflare-site'
+          destination = Path(os.environ['RUNNER_TEMP']) / 'checked-site'
           publisher['unpack'](api.request(f"actions/artifacts/{checked[0]['id']}/zip", binary=True), destination)
           current = api.request('git/ref/heads/main')['object']['sha'] == os.environ['CHECKED_SHA']
           if not current:
@@ -62,7 +63,18 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f"current={str(current).lower()}\n")
           PY
-      - name: Upload checked assets to Cloudflare Pages
+      - name: Restore feeds from the last successful Cloudflare publication
+        if: steps.prepare.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B scripts/published-site-state.py load \
+            "$RUNNER_TEMP/published-state" "$RUNNER_TEMP/published-prior" \
+            --fallback "$RUNNER_TEMP/checked-site"
+          cp -R "$RUNNER_TEMP/checked-site" "$RUNNER_TEMP/cloudflare-site"
+          node --import tsx scripts/overlay-feed.ts \
+            "$RUNNER_TEMP/cloudflare-site" "$RUNNER_TEMP/published-prior"
+      - name: Upload checked reader and latest feed data to Cloudflare Pages
         if: steps.prepare.outputs.current == 'true'
         working-directory: ${{ runner.temp }}
         env:
@@ -70,8 +82,33 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
         run: |
+          set -o pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the account ID in the cloudflare-pages environment}"
           : "${CLOUDFLARE_API_TOKEN:?Set the API token in the cloudflare-pages environment}"
           : "${CLOUDFLARE_PAGES_PROJECT:?Set the project name in the cloudflare-pages environment}"
           pnpm dlx wrangler@4.136.3 pages deploy "$RUNNER_TEMP/cloudflare-site" \
-            --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main --commit-hash "$CHECKED_SHA"
+            --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main --commit-hash "$CHECKED_SHA" \
+            | tee "$RUNNER_TEMP/wrangler-deploy.log"
+          python3 -B - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          output = Path(os.environ['RUNNER_TEMP'], 'wrangler-deploy.log').read_text()
+          urls = re.findall(r'https://[a-zA-Z0-9.-]+\.pages\.dev', output)
+          if not urls:
+              raise ValueError('Wrangler did not report a Pages deployment URL')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('PAGES_DEPLOYMENT_URL=' + urls[-1] + '\n')
+          PY
+      - name: Verify the deployed feed URLs
+        if: steps.prepare.outputs.current == 'true'
+        run: |
+          python3 -B scripts/verify-deployed-feeds.py \
+            "$RUNNER_TEMP/cloudflare-site" "$PAGES_DEPLOYMENT_URL/" --timeout-seconds 180
+      - name: Save successful publication as the next baseline
+        if: steps.prepare.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B scripts/published-site-state.py save \
+            "$RUNNER_TEMP/cloudflare-site" "$RUNNER_TEMP/published-state-save"

@@ -25,8 +25,11 @@ test('public editions read CDN files on first load, refresh and outage without r
     await page.clock.install({time: new Date(Date.parse(at) + (path === 'fr' ? 48 : 0) * 60 * 60_000)});
     const sockets: string[] = [], files: string[] = [], externalSearches: string[] = [];
     let version = 1;
+    let editionTime = at;
     let offline = false;
     let olderSnapshot = false;
+    let olderHeadlineEdition = false;
+    let emptyHeadlineEdition = false;
     let releaseFirstHeadline!: () => void;
     const firstHeadline = new Promise<void>(resolve => { releaseFirstHeadline = resolve; });
     let firstHeadlineHeld = false;
@@ -49,14 +52,14 @@ test('public editions read CDN files on first load, refresh and outage without r
         if (offline) return route.fulfill({status: 503});
         const entry = (name: string) => ({
           attemptedAt: at, lastSuccessAt: at, status: 'success', error: null,
-          stories: [{title: name === SOURCES[2]!.id ? 'Unchanged headline' : name + version, url: 'https://example.org/' + name, summary: 'Reporting', credits: 'Reporter',
+          stories: [{title: name === SOURCES[2]!.id ? 'Unchanged headline' : name + version, url: 'https://example.org/' + name, summary: file.endsWith('headlines.json') ? '' : 'Reporting', credits: 'Reporter',
             publishedAt: at, image: null, noteId: name === SOURCES[1]!.id ? 'c'.repeat(64) : id, clusterId: group}],
         });
         const thumbnailPath = `assets/headline-thumbnails/${String(version).padStart(64, '0')}.webp`;
         const thumbnail = {file: thumbnailPath, image: photo, suggested: version === 1};
         const publicDomainThumbnail = {file: 'assets/headline-thumbnails/' + 'a'.repeat(64) + '.webp', image: publicDomainPhoto, suggested: version === 1};
         if (file === 'data/news.json') return route.fulfill({json: {
-          generatedAt: olderSnapshot ? new Date(Date.parse(at) - 1000).toISOString() : at, schemaVersion: 2, sources: Object.fromEntries(SOURCES.map(source => [source.id, entry(source.id)])),
+          generatedAt: olderSnapshot ? new Date(Date.parse(editionTime) - 10_000).toISOString() : editionTime, schemaVersion: 2, sources: Object.fromEntries(SOURCES.map(source => [source.id, entry(source.id)])),
           illustrations: {['c'.repeat(64)]: photo, invalid: {}},
           thumbnails: Object.fromEntries([...SOURCES.map((source, index) => [`https://example.org/${source.id}`, index === 0 ? thumbnail : index === 2 ? publicDomainThumbnail : null]),
             ['https://example.org/invalid-type', false],
@@ -64,14 +67,19 @@ test('public editions read CDN files on first load, refresh and outage without r
             ['https://example.org/invalid-credits', {file: thumbnailPath, image: {...photo, alt: ''}, suggested: false}],
           ]),
         }});
-        return route.fulfill({json: {generatedAt: at, sources: {[publisher]: entry(publisher)}, thumbnails: {[`https://example.org/${publisher}`]: thumbnail}}});
+        if (file.endsWith('headlines.json')) {
+          const generatedAt = olderHeadlineEdition ? new Date(Date.parse(editionTime) - 24 * 60 * 60_000).toISOString() : editionTime;
+          const publisherEntry = emptyHeadlineEdition ? {...entry(publisher), stories: []} : entry(publisher);
+          return route.fulfill({json: {generatedAt, sources: {[publisher]: publisherEntry}, thumbnails: {[`https://example.org/${publisher}`]: thumbnail}}});
+        }
+        return route.fulfill({json: {generatedAt: editionTime, sources: {[publisher]: entry(publisher)}, thumbnails: {[`https://example.org/${publisher}`]: thumbnail}}});
       }
       if (!file || file.endsWith('/')) {
         let html = await readFile(`_site/${file}index.html`, 'utf8');
         if (path === 'fr') html = html.replace('</head>', '<meta name="preview-commit" content="archived-fixture"></head>');
         if (path) {
           const embedded = path === 'sw' ? null : {unavailable: null, [publisher]: {lastSuccessAt: at, stories: [{title: 'Embedded headline', url: `https://example.org/${publisher}`,
-            summary: 'Reporting', credits: 'Reporter', publishedAt: at, image: null}]}};
+            summary: file.endsWith('headlines.json') ? '' : 'Reporting', credits: 'Reporter', publishedAt: at, image: null}]}};
           const script = `<script id="atomstr-headlines" type="application/json">${JSON.stringify(embedded)}</script>`;
           html = html.includes('id="atomstr-headlines"') ? html.replace(/<script[^>]*id="atomstr-headlines"[^>]*>[\s\S]*?<\/script>/, script) : html.replace('</head>', `${script}</head>`);
         }
@@ -125,6 +133,7 @@ test('public editions read CDN files on first load, refresh and outage without r
     const thumbnail = page.locator('#world-news .wire-thumbnail img').first();
     const oldThumbnailSrc = await thumbnail.getAttribute('src');
     version++;
+    editionTime = new Date(Date.parse(at) + version * 1000).toISOString();
     const updated = page.waitForResponse('**/data/news.json');
     await page.clock.fastForward(300000);
     await updated; await ready();
@@ -133,6 +142,19 @@ test('public editions read CDN files on first load, refresh and outage without r
       await thumbnail.evaluate(image => (image as HTMLImageElement).decode());
     }
     assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer2');
+    if (path === 'fr') {
+      await page.waitForFunction(() => document.querySelector('#world-news h3')?.textContent?.includes('fr-le-monde2'));
+      olderHeadlineEdition = true;
+      version++; editionTime = new Date(Date.parse(at) + version * 1000).toISOString();
+      const oldFeed = page.waitForResponse(`**/${path}/headlines.json`);
+      await page.clock.fastForward(300_000); await oldFeed;
+      assert.ok(await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).count(), 'A 24-hour older response cannot roll back retained headlines');
+      olderHeadlineEdition = false; emptyHeadlineEdition = true; version++; editionTime = new Date(Date.parse(at) + version * 1000).toISOString();
+      const emptyFeed = page.waitForResponse(`**/${path}/headlines.json`);
+      await page.clock.fastForward(300_000); await emptyFeed;
+      assert.ok(await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).count(), 'An empty response cannot replace a verified edition');
+      emptyHeadlineEdition = false;
+    }
     if (!path) {
       const approvedCard = thumbnail.locator('xpath=ancestor::article');
       assert.equal(await approvedCard.locator('.image-suggested-label').count(), 0);
@@ -161,8 +183,8 @@ test('public editions read CDN files on first load, refresh and outage without r
     assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer2');
     assert.deepEqual(sockets, []);
     assert.deepEqual(externalSearches, []);
-    assert.equal(files.filter(file => file === 'data/news.json').length, path ? 3 : 4);
-    if (path) assert.equal(files.filter(file => file === path + '/headlines.json').length, 3);
+    assert.equal(files.filter(file => file === 'data/news.json').length, path === 'fr' ? 5 : path ? 3 : 4);
+    if (path) assert.equal(files.filter(file => file === path + '/headlines.json').length, path === 'fr' ? 5 : 3);
     if (!path) {
       const before = await thumbnail.locator('xpath=ancestor::article').locator('h3').innerText();
       const headline = page.getByRole('heading', {name: before, exact: true});
@@ -175,6 +197,30 @@ test('public editions read CDN files on first load, refresh and outage without r
       assert.equal(await card.locator('.image-credit-button').count(), 0);
       assert.equal(await card.locator('[aria-label="Image unavailable"]').count(), 1);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+    if (!path) {
+      await page.clock.setSystemTime(new Date(Date.parse(at) + 7 * 60 * 60_000));
+      await page.clock.fastForward(30_000);
+      await page.waitForFunction(() => document.querySelector('#refresh-status')?.textContent?.includes('last verified at'));
+      assert.match(await page.locator('#refresh-status').textContent() || '', /last verified at .* (UTC|GMT)/);
+      assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer2');
+      offline = false;
+      version++;
+      editionTime = new Date(Date.parse(at) + 7 * 60 * 60_000).toISOString();
+      const recovered = page.waitForResponse('**/data/news.json');
+      await page.clock.fastForward(300_000);
+      await recovered;
+      await page.waitForFunction(() => document.querySelector('#refresh-status')?.textContent === '');
+      assert.equal(await page.locator('#stringer-news h3').first().textContent(), 'stringer4');
+    }
+    if (path === 'fr') {
+      await page.clock.setSystemTime(new Date(Date.parse(at) + 48 * 60 * 60_000));
+      offline = true;
+      await page.reload();
+      await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).waitFor();
+      await page.locator('#stringer-news[aria-busy="false"]').waitFor();
+      assert.match(await page.locator('#refresh-status').textContent() || '', /verified at .* (UTC|GMT)/);
+      assert.ok(await page.locator('#world-news h3').filter({hasText: 'fr-le-monde2'}).count(), 'A cold reload retains the previously verified edition while offline');
     }
     await page.close();
   }

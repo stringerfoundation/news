@@ -21,6 +21,7 @@ const dutch: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'De moedige reportages zijn momenteel niet beschikbaar. Bekijk hieronder de selectie van Stringer.',
   'Could not check for updates. Keeping the previously loaded collection.': 'Updates konden niet worden gecontroleerd. De eerder geladen selectie blijft beschikbaar.',
   'The news collection is unavailable. We’ll retry automatically.': 'De nieuwsoverzicht is niet beschikbaar. We proberen het automatisch opnieuw.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'Deze editie is voor het laatst gecontroleerd op {time}. Updates zijn niet beschikbaar; er wordt automatisch opnieuw geprobeerd.',
   'Local time ({zone})': 'Lokale tijd ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'Publicatiedatum; de bron geeft geen bevestigde tijd en tijdzone op',
   'Publication date unavailable': 'Publicatiedatum niet beschikbaar', 'Date unavailable': 'Datum niet beschikbaar',

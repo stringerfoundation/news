@@ -27,6 +27,7 @@ const german: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'Mutige Reportagen sind derzeit nicht verfügbar. Rufen Sie die Stringer-Sammlung weiter unten auf.',
   'Could not check for updates. Keeping the previously loaded collection.': 'Die Aktualisierungen konnten nicht abgerufen werden. Die zuvor geladene Sammlung bleibt verfügbar.',
   'The news collection is unavailable. We’ll retry automatically.': 'Die Nachrichtensammlung ist nicht verfügbar. Wir versuchen es automatisch erneut.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'Diese Ausgabe wurde zuletzt am {time} überprüft. Updates sind nicht verfügbar; es wird automatisch erneut versucht.',
   'Local time ({zone})': 'Ortszeit ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'Veröffentlichungsdatum; die Quelle gibt keine bestätigte Uhrzeit und Zeitzone an',
   'Publication date unavailable': 'Veröffentlichungsdatum nicht verfügbar',

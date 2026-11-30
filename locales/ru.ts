@@ -27,6 +27,7 @@ const russian: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'Смелые репортажи сейчас недоступны. Откройте подборку Stringer ниже.',
   'Could not check for updates. Keeping the previously loaded collection.': 'Не удалось проверить обновления. Показываем ранее загруженную подборку.',
   'The news collection is unavailable. We’ll retry automatically.': 'Подборка новостей недоступна. Мы повторим попытку автоматически.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'Эта версия в последний раз проверялась {time}. Обновления недоступны; повторная попытка будет выполнена автоматически.',
   'Local time ({zone})': 'Местное время ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'Дата публикации; источник не указывает подтверждённые время и часовой пояс',
   'Publication date unavailable': 'Дата публикации недоступна',
