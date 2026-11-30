@@ -64,6 +64,8 @@ test('reconcile complete edition packages while retaining the checked reader', a
   assert.deepEqual(JSON.parse(await readFile(join(base,'fr/headlines.json'),'utf8')),fresh);
   assert.deepEqual(await readFile(join(base,file)),data);
   assert.match(await readFile(join(base,'fr/index.html'),'utf8'),/\\u003cheadline>/);
+  await supply(candidate,{}); await run();
+  assert.deepEqual(await readFile(join(base,file)),data);
   await supply(candidate,feed); await run();
   assert.equal(JSON.parse(await readFile(join(base,'fr/headlines.json'),'utf8')).generatedAt,fresh.generatedAt);
   await writeFile(join(base,'sw/index.html'),html.replace('atomstr','swahili'));
