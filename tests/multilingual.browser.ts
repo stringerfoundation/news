@@ -304,6 +304,7 @@ test('localized reader shows loading and first-load failure, then retains a coll
     assert.equal(await failed.page.locator('#world-news').getAttribute('data-initial-load'), null);
     assert.equal(await failed.page.locator('#global-newswire article').count(), 0);
     assert.equal(await failed.page.locator('#world-news .empty').textContent(), arabic['Global headlines are currently unavailable.']);
+    assert.ok(await failed.page.locator('#world-news .publisher-links a').count(), 'Publisher homepages remain available during a first-visit outage');
     assert.equal(await failed.page.locator('#stringer-news article').count(), 0);
     assert.equal(await failed.page.locator('#refresh-status').textContent(), arabic['The news collection is unavailable. We’ll retry automatically.']!);
     assert.equal(await failed.page.locator('html').getAttribute('dir'), 'rtl');

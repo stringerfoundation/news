@@ -20,6 +20,7 @@ const chinese: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': '勇气报道目前无法获取。请访问下方的 Stringer 栏目。',
   'Could not check for updates. Keeping the previously loaded collection.': '无法检查更新。继续显示先前加载的栏目。',
   'The news collection is unavailable. We’ll retry automatically.': '新闻栏目暂时无法获取。我们会自动重试。',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': '此版本上次验证时间为 {time}。更新暂不可用；系统将自动重试。',
   'Local time ({zone})': '当地时间（{zone}）',
   'Publication date; source does not provide a confirmed time zone and time': '发布日期；来源未提供经确认的时刻和时区',
   'Publication date unavailable': '发布日期无法获取', 'Date unavailable': '日期无法获取',

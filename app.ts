@@ -1,4 +1,5 @@
 import { readResponseText } from './response.js';
+import { validateEditionFeed } from './published-feed.js';
 import type { SourceState, Snapshot } from './relay/types.js';
 import { commonsSubject as headlineSubject } from './relay/commons.ts';
 import { readIllustration, type CommonsImage } from './relay/illustration.js';
@@ -116,6 +117,40 @@ if (sourceSearch) {
 }
 const interval = 5 * 60 * 1000;
 let snapshot: Snapshot | null = null;
+const publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
+const publishedSnapshotCacheKey = 'stringer:published-snapshot:v1';
+function readPublishedSnapshotCache(): Snapshot | null {
+  try {
+    const raw = localStorage.getItem(publishedSnapshotCacheKey);
+    if (!raw) return null;
+    return applyContentPermissions(validateSnapshot(JSON.parse(raw)));
+  } catch { return null; }
+}
+function savePublishedSnapshotCache(value: Snapshot) {
+  try {
+    const previous = readPublishedSnapshotCache();
+    if (!previous || Date.parse(value.generatedAt) >= Date.parse(previous.generatedAt))
+      localStorage.setItem(publishedSnapshotCacheKey, JSON.stringify(value));
+  } catch { /* The edition remains available in memory if storage is unavailable. */ }
+}
+function readPublishedEditionCache() {
+  if (!publishedReader || !localizedEdition) return null;
+  try {
+    const raw = localStorage.getItem(publishedEditionCacheKey);
+    if (!raw) return null;
+    const data = validateEditionFeed(JSON.parse(raw), locale);
+    return Object.values(data.sources).some(source => source.status === 'success' && source.stories.length)
+      ? data : null;
+  } catch { return null; }
+}
+function savePublishedEditionCache(data: Pick<Snapshot, 'generatedAt'|'sources'|'thumbnails'>) {
+  try { localStorage.setItem(publishedEditionCacheKey, JSON.stringify(data)); }
+  catch { /* The edition remains available in memory if storage is unavailable. */ }
+}
+function newestSourceSuccessAt(sources: Record<string, SourceState>) {
+  return Object.values(sources).flatMap(source => source.lastSuccessAt ? [Date.parse(source.lastSuccessAt)] : [])
+    .filter(Number.isFinite).reduce((newest, at) => Math.max(newest, at), 0);
+}
 // Current collection metadata stays intact; fallback stories are a display concern.
 const retainedSources = new Map<string, SourceState>();
 function displayedSnapshot(): Snapshot {
@@ -938,6 +973,13 @@ function renderStatuses() {
     }
   }
   const displayed = snapshot ? displayedWorldSources() : null;
+  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS) {
+    const staleNotice = t('This edition was last verified at {time}. Updates are unavailable; retrying automatically.', {
+      time: formatLocalDateTime(snapshot.generatedAt, locale),
+    });
+    if (!feedback.textContent.includes(staleNotice)) feedback.textContent = feedback.textContent
+      ? `${feedback.textContent} ${staleNotice}` : staleNotice;
+  }
   if (displayed) for (const group of ['world', 'stringer']) {
     const target = requiredElement(`#${group}-status`); target.replaceChildren();
     const sources = group === 'stringer' ? SOURCES.filter(s => s.id === 'stringer') : publisherSources.filter(s => !disabledSources.has(s.id));
@@ -974,6 +1016,19 @@ function renderStatuses() {
   for (const note of notes) relayDetails.append(element('p', note));
   relayStatus.hidden = notes.length === 0;
 }
+function appendPublisherLinks(list: HTMLElement) {
+  const links = element('p', '', 'publisher-links');
+  for (const rawSource of publisherSources) {
+    const source = rawSource as {name: string; homepage?: string; linkLabel?: string};
+    const name = source.name;
+    const href = source.homepage;
+    if (!href) continue;
+    const link = element('a', source.linkLabel || name); link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    if (links.childNodes.length) links.append(document.createTextNode(' · '));
+    links.append(link);
+  }
+  if (links.childNodes.length) list.append(links);
+}
 function renderWorld() {
   if (!snapshot) return;
   const dialogScroll = [...document.querySelectorAll<HTMLDialogElement>('dialog.image-review[open]')].map(dialog => ({ id: dialog.id, top: dialog.scrollTop }));
@@ -993,15 +1048,7 @@ function renderWorld() {
     const button = element('button', t('Enable all'), 'enable-all-empty');
     button.type = 'button'; button.addEventListener('click', enableAllSources); list.append(button);
   }
-  if (worldPaused && !localizedEdition) {
-    const links = element('p', '', 'publisher-links');
-    for (const { name, homepage, linkLabel } of SOURCES.filter(source => source.id !== 'stringer')) {
-      const link = element('a', linkLabel || name); link.href = homepage; link.target = '_blank'; link.rel = 'noopener noreferrer';
-      if (links.childNodes.length) links.append(document.createTextNode(' · '));
-      links.append(link);
-    }
-    list.append(links);
-  }
+  if (worldPaused || allFailed) appendPublisherLinks(list);
   renderStatuses();
   updateStoryVisibility();
   queueMicrotask(() => { for (const { id, top } of dialogScroll) { const dialog = document.getElementById(id); if (dialog) dialog.scrollTop = top; } });
@@ -1027,11 +1074,11 @@ async function loadCdnSnapshot(): Promise<Snapshot | null> {
     });
     if (!response.ok) return null;
     const value = applyContentPermissions(validateSnapshot(JSON.parse(await readResponseText(response))));
-    if (snapshotReferenceTime() - Date.parse(value.generatedAt) > CDN_SNAPSHOT_MAX_AGE_MS) return null;
     for (const [id, image] of Object.entries(value.illustrations ?? {})) {
       try { value.illustrations![id] = readIllustration({...image}); }
       catch { delete value.illustrations![id]; }
     }
+    savePublishedSnapshotCache(value);
     return value;
   } catch {
     return null;
@@ -1040,6 +1087,10 @@ async function loadCdnSnapshot(): Promise<Snapshot | null> {
 async function load() {
   if (localizedEdition) return loadLocalized();
   if (loading) return;
+  if (publishedReader && !snapshot) {
+    snapshot = readPublishedSnapshotCache();
+    if (snapshot) render();
+  }
   loading = true; lastAttempt = Date.now();
   loadStarted = performance.now();
   loadStage = t(snapshot ? 'Checking for updates…' : 'Loading news…');
@@ -1122,6 +1173,7 @@ async function load() {
       renderStories(requiredElement('#world-news'), stories, '');
       updateStoryVisibility();
       requiredElement('#world-status').textContent = stories.length ? 'Live headlines unavailable. Showing cached headlines.' : t('Headlines unavailable.');
+      if (!stories.length) appendPublisherLinks(requiredElement('#world-news'));
       if (!showingEmbeddedStringer) requiredElement('#stringer-status').textContent = t('Courageous stories unavailable. You can still visit the Stringer collection below.');
     }
   } finally {
@@ -1145,8 +1197,13 @@ async function refreshPublishedHeadlines() {
       cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error('Published headlines unavailable');
-    const data = JSON.parse(await readResponseText(response)) as Pick<Snapshot, 'generatedAt' | 'sources' | 'thumbnails'>;
-    if (!(Date.parse(data.generatedAt) >= snapshotReferenceTime() - CDN_SNAPSHOT_MAX_AGE_MS)) throw new Error('Expired edition');
+    const data = validateEditionFeed(JSON.parse(await readResponseText(response)), locale);
+    const hasVerifiedStories = Object.values(data.sources).some(source => source.status === 'success' && source.stories.length > 0);
+    if (!hasVerifiedStories) throw new Error('Published edition is empty');
+    if (Date.parse(data.generatedAt) < Date.parse(snapshot!.generatedAt))
+      throw new Error('Published edition is older than the retained edition');
+    const newerEdition = Date.parse(data.generatedAt) > Date.parse(snapshot!.generatedAt);
+    if (newerEdition) snapshot!.generatedAt = data.generatedAt;
     publishedThumbnails = readPublishedThumbnails(data.thumbnails);
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1155,6 +1212,7 @@ async function refreshPublishedHeadlines() {
       const previous = snapshot!.sources[id]!;
       snapshot!.sources[id] = next && (next.status === 'success' || next.stories.length) ? next : {...previous, status: 'failure'};
     }
+    if (newerEdition) savePublishedEditionCache(data);
   } catch {
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1176,14 +1234,20 @@ async function loadLocalized() {
     if (!snapshot) {
       const now = new Date().toISOString();
       const initialSource: SourceState = {stories: [], status: 'loading', lastSuccessAt: null, attemptedAt: now, error: null};
-      const sources: Record<string, SourceState> = reader ? reader.cachedAtomstrSources(mirrorSources) :
-        Object.fromEntries(publisherSources.map(source => [source.id, {...initialSource}]));
-      for (const source of Object.values(sources)) source.status = 'loading';
+      const retainedEdition = readPublishedEditionCache();
+      const sources: Record<string, SourceState> = retainedEdition
+        ? {...Object.fromEntries(publisherSources.map(source => [source.id, {...initialSource, status: 'failure' as const}])), ...retainedEdition.sources}
+        : reader ? reader.cachedAtomstrSources(mirrorSources) : Object.fromEntries(publisherSources.map(source => [source.id, {...initialSource}]));
+      for (const source of Object.values(sources)) if (!retainedEdition) source.status = 'loading';
       if (swahiliEdition) {
         const data = document.querySelector<HTMLScriptElement>('#swahili-headlines');
         const collected = JSON.parse(data?.textContent || '{}') as Record<string, SourceState>;
         for (const source of collectedSwahiliPublishers) {
-          sources[source.id] = collected[source.id] ?? {...initialSource, status: 'failure', error: 'Publisher feed unavailable'};
+          const embedded = collected[source.id];
+          const retained = sources[source.id];
+          sources[source.id] = embedded && (!retained?.lastSuccessAt ||
+            (embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt))
+            ? embedded : retained ?? {...initialSource, status: 'failure', error: 'Publisher feed unavailable'};
         }
       } else {
         const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
@@ -1194,7 +1258,13 @@ async function loadLocalized() {
           if (stories.length) sources[id] = {...cached, stories, lastSuccessAt: entry.lastSuccessAt};
         }
       }
-      snapshot = {schemaVersion: 2, generatedAt: now, sources: {...sources, stringer: initialSource}};
+      const retainedAt = retainedEdition?.generatedAt ?? (newestSourceSuccessAt(sources) ? new Date(newestSourceSuccessAt(sources)).toISOString() : new Date(0).toISOString());
+      const cachedStringer = publishedReader ? readPublishedSnapshotCache()?.sources.stringer : undefined;
+      snapshot = {schemaVersion: 2, generatedAt: retainedAt, sources: {...sources, stringer: cachedStringer ?? initialSource}};
+      if (retainedEdition) {
+        publishedThumbnails = readPublishedThumbnails(retainedEdition.thumbnails);
+        localizedThumbnailResponseReceived = true;
+      }
       renderWorld();
       render();
     }

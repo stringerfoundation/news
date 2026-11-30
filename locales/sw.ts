@@ -21,6 +21,7 @@ const swahili: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'Ripoti za ujasiri hazipatikani kwa sasa. Tazama mkusanyo wa Stringer hapa chini.',
   'Could not check for updates. Keeping the previously loaded collection.': 'Imeshindwa kukagua masasisho. Mkusanyo uliopakiwa awali unaendelea kuonyeshwa.',
   'The news collection is unavailable. We’ll retry automatically.': 'Mkusanyo wa habari haupatikani. Mfumo utajaribu tena kiotomatiki.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'Toleo hili lilithibitishwa mara ya mwisho {time}. Masasisho hayapatikani; tutajaribu tena kiotomatiki.',
   'Local time ({zone})': 'Saa za eneo lako ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'Tarehe ya kuchapishwa. Chanzo hakijathibitisha saa wala ukanda wa saa.',
   'Publication date unavailable': 'Tarehe ya kuchapishwa haipatikani', 'Date unavailable': 'Tarehe haipatikani',

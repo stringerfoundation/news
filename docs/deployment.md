@@ -24,6 +24,14 @@ To roll back the Pages origin, restore the previous `PAGES_ORIGIN` in private op
 
 The Cloudflare Pages workflow uploads the checked public artifact after the website CI workflow succeeds on `main`. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_PAGES_PROJECT` as secrets in the GitHub `cloudflare-pages` environment. Allow the `main` branch in that environment and grant the token Cloudflare Pages Edit access to the account that owns the Direct Upload project. Pushes, manual runs, and the hourly schedule on `main` deploy the checked build. The publisher reads the configured relays and writes static news files for visitors.
 
+### Independent headline updates
+
+The hourly feed workflow runs at seven minutes past the hour. It starts with the reader saved by the last verified Cloudflare deployment on the generated `published-site` branch. It collects headline data independently of browser CI and deploys the checked reader with validated editions and their thumbnail assets. A failed collection retains its previous stories and collection time. A reader release takes its executable assets from the new checked build and reconciles its data with the same publication state.
+
+The GitHub Pages publisher overlays the latest published feeds on its production reader before uploading production and PR previews. After a feed-only run it verifies all public edition URLs through the homepage Worker. The monitor checks those URLs hourly and maintains one GitHub issue after two missed updates for an edition. Readers see a dated delay notice once their verified collection is six hours old.
+
+For rollout, the first successful reader release seeds `published-site`. Run **Publish hourly feeds on the checked reader** and confirm the **Verify the independently refreshed public editions** step passes with a newer collection timestamp at the public URL. Keep the existing scheduled website CI through that check. Its schedule can then be removed while push, PR, and manual website checks continue. For recovery, rerun the hourly workflow after correcting the collector or connection problem.
+
 ## Continuous integration
 
 Every pull request and push to `main` runs syntax and lint checks, strict TypeScript checks for all maintained source, unit tests on Node 24 and 26, signed-event security tests, workflow lint, a redacted Git history secret scan, dependency auditing, and CodeQL security analysis. A separate browser job builds the public artifact and verifies its exact allowlist, relative assets, content versions, and production indexing metadata before running desktop/mobile browser regressions, including relay streaming, a silent relay, missing notes, and offline cache recovery. Test fixtures are synthetic and never publish events.

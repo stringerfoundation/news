@@ -5,6 +5,7 @@ import { readResponseText } from '../response.js';
 export const swahiliPublisher = {
   id: 'dw',
   name: 'DW Kiswahili',
+  homepage: 'https://www.dw.com/sw',
   url: 'https://rss.dw.com/atom/rss-kis-all',
 };
 

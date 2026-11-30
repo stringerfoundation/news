@@ -49,6 +49,7 @@ const portuguese: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'As reportagens estão indisponíveis no momento. Visite a coleção da Stringer abaixo.',
   'Could not check for updates. Keeping the previously loaded collection.': 'Não foi possível verificar as atualizações. A coleção anterior continua disponível.',
   'The news collection is unavailable. We’ll retry automatically.': 'As notícias estão indisponíveis. Tentaremos novamente automaticamente.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'Esta edição foi verificada pela última vez em {time}. As atualizações estão indisponíveis; tentaremos novamente automaticamente.',
   'Local time ({zone})': 'Horário local ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'Data de publicação; a fonte não informa horário e fuso confirmados',
   'Publication date unavailable': 'Data de publicação indisponível', 'Date unavailable': 'Data indisponível',

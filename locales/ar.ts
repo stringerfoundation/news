@@ -20,6 +20,7 @@ const arabic: Readonly<Record<string, string>> = {
   'Courageous stories are currently unavailable. Visit the Stringer collection below.': 'القصص الجريئة غير متاحة حاليًا. تفضّل بزيارة مجموعة Stringer أدناه.',
   'Could not check for updates. Keeping the previously loaded collection.': 'تعذّر التحقق من وجود تحديثات. سنحتفظ بالمجموعة التي تم تحميلها سابقًا.',
   'The news collection is unavailable. We’ll retry automatically.': 'مجموعة الأخبار غير متاحة. سنعيد المحاولة تلقائيًا.',
+  'This edition was last verified at {time}. Updates are unavailable; retrying automatically.': 'تم التحقق من هذا الإصدار آخر مرة في {time}. التحديثات غير متاحة؛ ستتم إعادة المحاولة تلقائيًا.',
   'Local time ({zone})': 'التوقيت المحلي ({zone})',
   'Publication date; source does not provide a confirmed time zone and time': 'تاريخ النشر؛ لا يوفّر المصدر وقتًا ومنطقة زمنية مؤكّدين',
   'Publication date unavailable': 'تاريخ النشر غير متاح', 'Date unavailable': 'التاريخ غير متاح',
