@@ -1,6 +1,7 @@
 allowBuilds:
   esbuild: true
 
-# GHSA-g3hv-75wg-m249: keep transitive glob consumers on the patched release.
 overrides:
-  minimatch: 11.0.1
+  cross-spawn: 7.1.0
+  glob: 14.0.6
+  minimatch: 11.0.8
