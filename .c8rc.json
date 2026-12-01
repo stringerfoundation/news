@@ -4,6 +4,7 @@
     "*.ts",
     "relay/*.ts",
     "locales/*.ts",
+    "foundation/*.ts",
     "sources/*.ts",
     "scripts/*.ts",
     "deploy/*/worker.ts",

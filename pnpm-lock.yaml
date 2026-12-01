@@ -22,6 +22,9 @@ importers:
       nostr-tools:
         specifier: 2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+      parse5:
+        specifier: 7.3.0
+        version: 7.3.0
     devDependencies:
       '@babel/eslint-parser':
         specifier: 8.1.2

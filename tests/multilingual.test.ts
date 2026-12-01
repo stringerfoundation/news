@@ -35,6 +35,31 @@ test('all new edition dictionaries cover the French key set and preserve every p
   }
 });
 
+test('UN language editions translate the full reader template, including the no-script fallback', () => {
+  const template = readFileSync('index.html', 'utf8');
+  const source = load(template, { scriptingEnabled: false });
+  // Language names are autonyms, and brand names are shared across editions.
+  const messages = new Set<string>();
+  source('body *').each((_, node) => {
+    const el = source(node);
+    if (el.closest('.edition-switcher a').length) return;
+    for (const text of el.contents().toArray()) {
+      if (text.type === 'text' && /[A-Za-z]/.test(text.data)) messages.add(text.data.trim());
+    }
+    for (const attr of ['aria-label', 'title', 'alt']) {
+      const value = el.attr(attr);
+      if (value && !['The Stringer Foundation', 'Nostr · Primal'].includes(value)) messages.add(value);
+    }
+  });
+  for (const [locale, dictionary] of Object.entries({ ar: arabic, es: spanish, fr: french, ru: russian, zh: chinese })) {
+    for (const message of messages) assert.ok(dictionary[message], `${locale}: ${message}`);
+    const page = load(localizedReaderHtml(template, locale), { scriptingEnabled: false });
+    assert.equal(page('noscript a').text(), dictionary['read Courageous Stories on Stringer’s website']);
+    assert.equal(page('.footer-wordmark img').attr('alt'), dictionary['The Stringer Foundation home']);
+    assert.equal(page('#source-search').attr('placeholder'), dictionary['Search sources']);
+  }
+});
+
 test('edition registry and language mapping cover every locale and common region variants', () => {
   const expected = [
     ['', 'en-US', 'ltr'], ['br', 'pt-BR', 'ltr'], ['pt', 'pt-PT', 'ltr'],
