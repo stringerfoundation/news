@@ -101,6 +101,9 @@ test('saved preference wins on the homepage while direct edition links keep thei
     method: 'HEAD', headers: { Cookie: cookie, 'Accept-Language': 'fr' },
   }), environment);
   assert.equal((await open('/', 'other=value; stringer_edition=pt-PT')).headers.get('location'), '/pt/');
+  const redirect = await open('/?edition=de&campaign=test', 'stringer_edition=pt-PT');
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.headers.get('location'), '/pt/?campaign=test');
   assert.equal((await open('/', 'stringer_edition=invalid')).status, 200);
   assert.equal((await open('/', 'stringer_edition=en-US')).status, 200);
   assert.equal((await open('/de/', 'stringer_edition=pt-PT')).status, 200);
