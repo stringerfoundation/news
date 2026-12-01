@@ -180,6 +180,12 @@ jobs:
           "import { publishHeadlineThumbnails } from './scripts/headline-thumbnails.ts';
           await publishHeadlineThumbnails('_site', '.thumbnail-cache');"
       - run: pnpm run test:artifact
+      - name: Add translated foundation pages to the PR preview
+        if: github.event_name == 'pull_request'
+        run: >-
+          node --import tsx --input-type=module -e
+          "import { embedFoundationPreviews } from './scripts/foundation-preview.ts';
+          await embedFoundationPreviews('_site');"
       - name: Package checked site
         run: tar -cf "$RUNNER_TEMP/public-site.tar" -C _site .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
