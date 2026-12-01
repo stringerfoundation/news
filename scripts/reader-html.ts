@@ -4,7 +4,7 @@ import { sourcesForLocale } from '../edition-sources.ts';
 import { collectedSwahiliPublishers } from '../swahili-publishers.ts';
 
 export function localizedReaderHtml(html: string, locale: string) {
-  const $ = load(html);
+  const $ = load(html, { scriptingEnabled: false });
   locale = localeForLanguage(locale);
   if (locale === 'en-US') return html;
   const t = translator(locale);
@@ -22,7 +22,7 @@ export function localizedReaderHtml(html: string, locale: string) {
     if (original) node.data = node.data.replace(original, t(original));
   });
   $('*').each((_, node) => {
-    for (const attr of ['aria-label', 'title']) {
+    for (const attr of ['aria-label', 'title', 'alt', 'placeholder']) {
       const value = $(node).attr(attr);
       if (value) $(node).attr(attr, t(value));
     }

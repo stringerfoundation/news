@@ -1,5 +1,5 @@
 import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
-import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
+import { EDITIONS, type Locale } from '../../reader-locales.ts';
 import relayConfig from '../../relay-config.ts';
 import type { HTMLRewriter as CloudflareHTMLRewriter } from '@cloudflare/workers-types';
 
@@ -33,21 +33,6 @@ const prefix = '/news-assets/';
 const editionPaths = new Map<string, Locale>(EDITIONS.map(({ path, locale }) => [path ? `/${path}/` : '/', locale]));
 const pathsByLocale = new Map<string, string>([...editionPaths].map(([path, locale]) => [locale, path]));
 const editionCookie = 'stringer_edition';
-const languageVary = 'Accept-Language, Cookie';
-
-function browserEdition(header: string) {
-  const preferences = header.split(',').flatMap(value => {
-    const match = /^\s*([a-z]{1,8}(?:-[a-z0-9]{1,8})*)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/i.exec(value);
-    if (!match?.[1]) return [];
-    const weight = Number(match[2] ?? 1);
-    if (weight === 0) return [];
-    const tag = match[1].toLowerCase();
-    const locale = localeForLanguage(tag);
-    return locale !== 'en-US' || tag === 'en' || tag.startsWith('en-') ? [{ locale, weight }] : [];
-  });
-  return preferences.sort((a, b) => b.weight - a.weight)[0]?.locale ?? 'en-US';
-}
-
 function savedEdition(request: Request) {
   return request.headers.get('cookie')?.split(';').map(value => value.trim())
     .find(value => value.startsWith(editionCookie + '='))?.slice(editionCookie.length + 1) ?? '';
@@ -159,13 +144,12 @@ export default {
     const explicitEdition = route.kind === 'home' && choice !== null &&
       choice === editionPaths.get(route.path) ? choice : null;
     if (route.kind === 'home' && route.path === '/' && !explicitEdition) {
-      const preferredPath = pathsByLocale.get(savedEdition(request)) ??
-        pathsByLocale.get(browserEdition(request.headers.get('accept-language') ?? ''));
+      const preferredPath = pathsByLocale.get(savedEdition(request));
       if (preferredPath && preferredPath !== '/') {
         if (choice !== null) page.searchParams.delete('edition');
         return new Response(null, {
           status: 302,
-          headers: { Location: preferredPath + page.search, 'Cache-Control': 'no-store', Vary: languageVary },
+          headers: { Location: preferredPath + page.search, 'Cache-Control': 'no-store', Vary: 'Cookie' },
         });
       }
     }
@@ -207,7 +191,7 @@ export default {
     const headers = new Headers(response.headers);
     for (const name of ['etag', 'content-length', 'content-encoding', 'set-cookie', 'link']) headers.delete(name);
     headers.set('cache-control', explicitEdition ? 'no-store' : 'public, max-age=60, s-maxage=60');
-    if (route.path === '/') headers.append('vary', languageVary);
+    if (route.path === '/') headers.append('vary', 'Cookie');
     if (explicitEdition && request.method === 'GET') {
       headers.set('set-cookie', `${editionCookie}=${explicitEdition}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`);
     }

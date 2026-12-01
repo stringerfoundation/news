@@ -1,6 +1,6 @@
 # Language editions
 
-On the public news homepage, the Cloudflare Worker opens the highest-ranked supported language edition from the browser’s preferences and defaults to English. The language picker remembers an explicit choice for one year in a browser cookie. Direct links to localized editions open the linked edition.
+The public news homepage opens in English on a first visit. The language picker includes all six official UN languages: Arabic, Chinese, English, French, Russian and Spanish. The language picker remembers an explicit choice for one year in a browser cookie. Direct links to localized editions open the linked edition.
 
 The Pages build includes `/fr/` (French), `/es/` (Spanish), `/ar/` (Arabic), `/zh/` (Simplified Chinese), `/ru/` (Russian), `/nl/` (Dutch), and `/de/` (German). Each edition has its own pinned publisher catalogue in `sources/`; source selection is saved separately for each language. Arabic uses a right-to-left interface; story text keeps its original direction.
 
