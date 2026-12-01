@@ -1,3 +1,4 @@
+import { foundationResponse } from '../../foundation/pages.ts';
 import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
 import { EDITIONS, type Locale } from '../../reader-locales.ts';
 import relayConfig from '../../relay-config.ts';
@@ -130,11 +131,11 @@ export default {
     if (route.kind === 'legacy') {
       // On a Cloudflare Route, fetch(request) reaches the existing DNS origin.
       // A separate origin is used only for workers.dev preview requests.
-      if (new URL(request.url).hostname === env.PUBLIC_HOST) return fetch(request);
+      if (new URL(request.url).hostname === env.PUBLIC_HOST) return foundationResponse(request, await fetch(request), savedEdition(request));
       const legacy = new URL(request.url);
       legacy.host = env.PUBLIC_HOST;
       legacy.protocol = 'https:';
-      return fetch(new Request(legacy, request));
+      return foundationResponse(request, await fetch(new Request(legacy, request)), savedEdition(request));
     }
     if (route.kind === 'missing') return new Response('Not found', { status: 404 });
     if (route.kind === 'edition-redirect')

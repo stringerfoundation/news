@@ -1,3 +1,4 @@
+import { foundationPath, foundationLanguages } from '../foundation/routes.ts';
 import { load } from 'cheerio';
 import { translator, localeForLanguage } from '../reader-locales.ts';
 import { sourcesForLocale } from '../edition-sources.ts';
@@ -31,6 +32,15 @@ export function localizedReaderHtml(html: string, locale: string) {
     $(`[${attr}]`).each((_, node) => {
       const value = $(node).attr(attr);
       if (value?.startsWith('./')) $(node).attr(attr, `.${value}`);
+    });
+  }
+  if (Object.hasOwn(foundationLanguages, locale)) {
+    $('a[href^="https://stringerjournalism.org/"]').each((_, node) => {
+      const url = new URL($(node).attr('href')!);
+      if (foundationPath.test(url.pathname)) {
+        url.searchParams.set('lang', locale);
+        $(node).attr('href', url.href);
+      }
     });
   }
   $('.edition-switcher a').removeAttr('aria-current');
