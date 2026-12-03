@@ -282,8 +282,8 @@ async function castImageVote(storyId: string, candidateId: string | null, rememb
   return published;
 }
 const imageToolbar = element('div', '', 'image-toolbar');
-const imageEditor = new URLSearchParams(location.search).get('edit-images') === '1';
-const publishedReader = relayConfig.publishedReader && (!imageEditor || localizedEdition);
+const publishedReader = relayConfig.publishedReader;
+const imageEditor = !publishedReader && new URLSearchParams(location.search).get('edit-images') === '1';
 imageToolbar.hidden = true;
 requiredElement('.footer-notes').append(imageToolbar);
 function syncImages() {

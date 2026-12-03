@@ -103,3 +103,24 @@ test('reconcile complete edition packages while retaining the checked reader', a
   execFileSync(process.execPath,['--import','tsx','scripts/overlay-feed.ts',base,candidate],{stdio:'pipe'});
   assert.equal(await readFile(join(base,'assets/headline-thumbnails/note.txt'),'utf8'),'ignored');
 });
+
+
+test('a failed live collection keeps previous headlines and their last success', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'overlay-live-feed-'));
+  t.after(() => rm(root, {recursive: true, force: true}));
+  const base = join(root, 'base');
+  const candidate = join(root, 'candidate');
+  for (const dir of [base, candidate]) {
+    await mkdir(join(dir, 'fr'), {recursive: true});
+    await writeFile(join(dir, 'fr/index.html'), '<html></html>');
+  }
+  await writeFile(join(base, 'fr/headlines.json'), JSON.stringify(feed));
+  const failed = {...source, lastSuccessAt: null, stories: [], status: 'failure', error: 'Unavailable'};
+  await writeFile(join(candidate, 'fr/headlines.json'), JSON.stringify({...feed, sources: {'fr-le-monde': failed}}));
+  await overlayFeed(base, candidate, [french], true);
+  const retained = JSON.parse(await readFile(join(base, 'fr/headlines.json'), 'utf8'));
+  assert.equal(retained.generatedAt, date);
+  assert.equal(retained.sources['fr-le-monde'].lastSuccessAt, date);
+  assert.equal(retained.sources['fr-le-monde'].status, 'failure');
+  assert.deepEqual(retained.sources['fr-le-monde'].stories, source.stories);
+});
