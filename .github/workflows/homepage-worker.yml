@@ -68,16 +68,16 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          NEWS_FEEDS_BUCKET: ${{ vars.NEWS_FEEDS_BUCKET }}
+          NEWS_FEEDS_KV_ID: ${{ vars.NEWS_FEEDS_KV_ID }}
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the account ID in the cloudflare-homepage-worker environment}"
           : "${CLOUDFLARE_API_TOKEN:?Set the Worker Edit token in the cloudflare-homepage-worker environment}"
           config="$RUNNER_TEMP/homepage-worker.json"
           node --input-type=module - "$config" <<'JS'
           import { writeFileSync } from 'node:fs';
-          const bucket = process.env.NEWS_FEEDS_BUCKET;
+          const namespace = process.env.NEWS_FEEDS_KV_ID;
           const config = {name: 'stringer-homepage', compatibility_date: '2026-10-12'};
-          if (bucket) config.r2_buckets = [{binding: 'NEWS_FEEDS', bucket_name: bucket}];
+          if (namespace) config.kv_namespaces = [{binding: 'NEWS_FEEDS', id: namespace}];
           writeFileSync(process.argv[2], JSON.stringify(config));
           JS
           version_tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

@@ -1,7 +1,7 @@
 import { isHeadlineThumbnail, isPublicAsset, PUBLIC_FEEDS } from '../../public-assets.ts';
 import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
 import relayConfig from '../../relay-config.ts';
-import type { HTMLRewriter as CloudflareHTMLRewriter, R2Bucket } from '@cloudflare/workers-types';
+import type { HTMLRewriter as CloudflareHTMLRewriter, KVNamespace } from '@cloudflare/workers-types';
 
 // Keep standard Fetch API types shared with Node's tests while using Cloudflare's
 // authoritative handler types for the runtime-only HTML rewriting API.
@@ -17,7 +17,7 @@ interface Environment {
   PUBLIC_HOST: string;
   PAGES_ORIGIN: string;
   PUBLIC_INDEXING?: string;
-  NEWS_FEEDS?: Pick<R2Bucket, 'get' | 'head'>;
+  NEWS_FEEDS?: Pick<KVNamespace, 'get'>;
 }
 
 type Route =
@@ -118,25 +118,17 @@ async function writeEdgeCache(key: Request, response: Response): Promise<void> {
 
 const liveFeedPaths = new Set(PUBLIC_FEEDS);
 
-async function readPublishedFeed(request: Request, path: string, bucket: NonNullable<Environment['NEWS_FEEDS']>) {
+async function readPublishedFeed(request: Request, path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
   try {
+    const body = await storage.get(path, 'stream');
+    if (!body) return null;
     const thumbnail = isHeadlineThumbnail(path);
-    let key = path;
-    if (!thumbnail) {
-      const pointer = await bucket.get('feeds/current.json');
-      if (!pointer || pointer.size > 256) return null;
-      const {release} = await pointer.json<{release: unknown}>();
-      if (typeof release !== 'string' || !/^slot-[0-3]$/.test(release)) return null;
-      key = `feeds/releases/${release}/${path}`;
-    }
-    const object = request.method === 'HEAD' ? await bucket.head(key) : await bucket.get(key);
-    if (!object) return null;
-    return new Response('body' in object ? object.body as ReadableStream : null, {headers: {
+    const head = request.method === 'HEAD';
+    if (head) await body.cancel();
+    return new Response(head ? null : body as unknown as ReadableStream, {headers: {
       'cache-control': thumbnail ? assetCacheControl('/' + path) : 'public, max-age=60, s-maxage=60',
       'content-type': thumbnail ? 'image/webp' : 'application/json; charset=utf-8',
-      'content-length': String(object.size),
-      'etag': object.httpEtag,
-      'x-news-feed-origin': 'r2',
+      'x-news-feed-origin': 'kv',
     }});
   } catch {
     return null;
@@ -202,7 +194,7 @@ export default {
     const cacheKey = cacheable ? edgeCacheKey(request, route, env) : null;
     const asset = route.kind === 'asset' ? route.path.slice(1) : '';
     const storage = env.NEWS_FEEDS && (liveFeedPaths.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
-    const storageCacheKey = cacheKey && storage ? new Request(cacheKey.url + (new URL(cacheKey.url).search ? '&' : '?') + '__storage=r2') : null;
+    const storageCacheKey = cacheKey && storage ? new Request(cacheKey.url + (new URL(cacheKey.url).search ? '&' : '?') + '__storage=kv') : null;
     if (storage) {
       const cached = storageCacheKey && await readEdgeCache(storageCacheKey);
       if (cached) return withCacheStatus(cached, 'HIT');

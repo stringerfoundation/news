@@ -1,5 +1,5 @@
 [Unit]
-Description=Collect and publish the Stringer public feeds to Cloudflare R2
+Description=Collect and publish the Stringer public feeds to Cloudflare Workers KV
 Wants=network-online.target
 After=network-online.target docker.service
 Requires=docker.service
@@ -8,6 +8,6 @@ Requires=docker.service
 Type=oneshot
 StateDirectory=stringer-public-feed
 ExecStartPre=/usr/bin/install -d -o 1000 -g 1000 -m 0750 /var/lib/stringer-public-feed/thumbnails
-ExecStart=/usr/bin/docker run --rm --name stringer-public-feed --read-only --tmpfs /tmp:rw,noexec,nosuid,mode=1777 --cap-drop=ALL --security-opt=no-new-privileges --mount type=bind,src=/var/lib/stringer-public-feed,dst=/state --env-file=/etc/stringer-public-feed/r2.env stringer-public-feed:local
+ExecStart=/usr/bin/docker run --rm --name stringer-public-feed --read-only --tmpfs /tmp:rw,noexec,nosuid,mode=1777 --cap-drop=ALL --security-opt=no-new-privileges --mount type=bind,src=/var/lib/stringer-public-feed,dst=/state --env-file=/etc/stringer-public-feed/kv.env stringer-public-feed:local
 ExecStop=-/usr/bin/docker stop --time 5 stringer-public-feed
 TimeoutStartSec=12min

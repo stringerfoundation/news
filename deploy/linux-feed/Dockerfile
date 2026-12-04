@@ -1,8 +1,5 @@
-FROM public.ecr.aws/aws-cli/aws-cli:2.43.0 AS aws-cli
 FROM node:24-bookworm-slim
-COPY --from=aws-cli /usr/local/aws-cli/ /usr/local/aws-cli/
-RUN ln -s /usr/local/aws-cli/v2/current/bin/aws /usr/local/bin/aws \
-    && aws --version && npm install --global pnpm@11.18.0
+RUN npm install --global pnpm@11.18.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile

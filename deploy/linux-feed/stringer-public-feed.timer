@@ -1,8 +1,8 @@
 [Unit]
-Description=Refresh the Stringer public feeds every 15 minutes
+Description=Refresh the Stringer public feeds every 30 minutes
 
 [Timer]
-OnCalendar=*-*-* *:00,15,30,45:00
+OnCalendar=*-*-* *:00,30:00
 Persistent=yes
 
 [Install]
