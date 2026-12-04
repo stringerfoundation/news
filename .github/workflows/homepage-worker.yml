@@ -81,7 +81,11 @@ jobs:
           writeFileSync(process.argv[2], JSON.stringify(config));
           JS
           version_tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          pnpm dlx wrangler@4.136.3 versions upload "$GITHUB_WORKSPACE/deploy/homepage-worker/worker.ts" \
-            --config "$config" --strict --keep-vars --tag "$version_tag" --message "News $GITHUB_SHA"
+          upload_log="$RUNNER_TEMP/homepage-worker-upload.log"
+          set -o pipefail
+          NO_COLOR=1 pnpm dlx wrangler@4.136.3 versions upload "$GITHUB_WORKSPACE/deploy/homepage-worker/worker.ts" \
+            --config "$config" --strict --keep-vars --tag "$version_tag" --message "News $GITHUB_SHA" | tee "$upload_log"
+          version_id=$(sed -nE 's/^Worker Version ID: ([[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12})$/\1/p' "$upload_log")
+          : "${version_id:?Wrangler did not return the uploaded Worker Version ID}"
           pnpm dlx wrangler@4.136.3 versions deploy --config "$config" \
-            --version-tag "$version_tag" --percentage 100 --yes --message "News $GITHUB_SHA"
+            --version-id "$version_id" --percentage 100 --yes --message "News $GITHUB_SHA"
