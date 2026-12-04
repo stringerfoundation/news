@@ -200,3 +200,53 @@ test('GitHub project Pages keeps its repository path for homepage and assets', a
   assert.equal((await worker.fetch(request('/news-assets/style.css?v=abc'), env)).status, 200);
   assert.deepEqual(visited, ['https://example.github.io/stringer-news/?campaign=test', 'https://example.github.io/stringer-news/style.css?v=abc']);
 });
+
+test('live feed requests use KV before consulting Pages', async t => {
+  const keys: string[] = [];
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages fallback'));
+  const storage = {
+    async get(key: string, type: string) {
+      keys.push(key);
+      assert.equal(type, 'stream');
+      return key === 'data/news.json' ? new Response('{}').body : null;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+  const env = {...environment, NEWS_FEEDS: storage};
+  const path = '/news-assets/data/news.json';
+  const response = await worker.fetch(request(path), env);
+  assert.equal(response.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(await response.text(), '{}');
+  const cached = await worker.fetch(request(path), env);
+  assert.equal(cached.headers.get('x-worker-cache'), 'HIT');
+  assert.deepEqual(keys, ['data/news.json']);
+  const head = await worker.fetch(request(path, 'HEAD'), env);
+  assert.equal(head.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(await head.text(), '');
+  assert.equal(origin.mock.callCount(), 0);
+  const missing = await worker.fetch(request('/news-assets/fr/headlines.json'), env);
+  assert.equal(await missing.text(), 'Pages fallback');
+  await worker.fetch(request('/news-assets/app.js'), env);
+  assert.deepEqual(keys, ['data/news.json', 'data/news.json', 'fr/headlines.json']);
+  assert.equal(origin.mock.callCount(), 2);
+});
+
+test('KV thumbnails use their hash and KV failures fall back to Pages', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
+  const path = `assets/headline-thumbnails/${'b'.repeat(64)}.webp`;
+  const storage = {
+    async get(key: string) {
+      if (key === path) return new Response('img').body;
+      assert.equal(key, 'es/headlines.json');
+      throw new Error('KV unavailable');
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+  const env = {...environment, NEWS_FEEDS: storage};
+  const fallback = await worker.fetch(request('/news-assets/es/headlines.json?check=error'), env);
+  assert.equal(await fallback.text(), 'Pages');
+  assert.equal(fallback.headers.get('x-news-feed-origin'), null);
+  const thumbnail = await worker.fetch(request(`/news-assets/${path}?v=test`), env);
+  assert.equal(await thumbnail.text(), 'img');
+  assert.equal(thumbnail.headers.get('content-type'), 'image/webp');
+  assert.match(thumbnail.headers.get('cache-control')!, /immutable/);
+  assert.equal(origin.mock.callCount(), 1);
+});

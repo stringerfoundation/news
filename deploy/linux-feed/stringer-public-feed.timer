@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the Stringer public feeds every 30 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

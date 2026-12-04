@@ -1,7 +1,7 @@
-import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
+import { isHeadlineThumbnail, isPublicAsset, PUBLIC_FEEDS } from '../../public-assets.ts';
 import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
 import relayConfig from '../../relay-config.ts';
-import type { HTMLRewriter as CloudflareHTMLRewriter } from '@cloudflare/workers-types';
+import type { HTMLRewriter as CloudflareHTMLRewriter, KVNamespace } from '@cloudflare/workers-types';
 
 // Keep standard Fetch API types shared with Node's tests while using Cloudflare's
 // authoritative handler types for the runtime-only HTML rewriting API.
@@ -17,6 +17,7 @@ interface Environment {
   PUBLIC_HOST: string;
   PAGES_ORIGIN: string;
   PUBLIC_INDEXING?: string;
+  NEWS_FEEDS?: Pick<KVNamespace, 'get'>;
 }
 
 type Route =
@@ -115,6 +116,25 @@ async function writeEdgeCache(key: Request, response: Response): Promise<void> {
   }
 }
 
+const liveFeedPaths = new Set(PUBLIC_FEEDS);
+
+async function readPublishedFeed(request: Request, path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
+  try {
+    const body = await storage.get(path, 'stream');
+    if (!body) return null;
+    const thumbnail = isHeadlineThumbnail(path);
+    const head = request.method === 'HEAD';
+    if (head) await body.cancel();
+    return new Response(head ? null : body as unknown as ReadableStream, {headers: {
+      'cache-control': thumbnail ? assetCacheControl('/' + path) : 'public, max-age=60, s-maxage=60',
+      'content-type': thumbnail ? 'image/webp' : 'application/json; charset=utf-8',
+      'x-news-feed-origin': 'kv',
+    }});
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Environment): Promise<Response> {
     const route = routeFor(request);
@@ -172,6 +192,19 @@ export default {
 
     const cacheable = request.method === 'GET' && !explicitEdition;
     const cacheKey = cacheable ? edgeCacheKey(request, route, env) : null;
+    const asset = route.kind === 'asset' ? route.path.slice(1) : '';
+    const storage = env.NEWS_FEEDS && (liveFeedPaths.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
+    const storageCacheKey = cacheKey && storage ? new Request(cacheKey.url + (new URL(cacheKey.url).search ? '&' : '?') + '__storage=kv') : null;
+    if (storage) {
+      const cached = storageCacheKey && await readEdgeCache(storageCacheKey);
+      if (cached) return withCacheStatus(cached, 'HIT');
+      const feed = await readPublishedFeed(request, asset, storage);
+      if (feed) {
+        const response = withCacheStatus(feed, 'MISS');
+        if (storageCacheKey) await writeEdgeCache(storageCacheKey, response);
+        return response;
+      }
+    }
     if (cacheKey) {
       const cached = await readEdgeCache(cacheKey);
       if (cached) return withCacheStatus(cached, 'HIT');
