@@ -40,7 +40,7 @@ Create a `stringer-public-feeds` Workers KV namespace. Deploy `deploy/linux-feed
 
 From the public news checkout, build with `docker build -f deploy/linux-feed/Dockerfile -t stringer-public-feed:local .`. Install the two `deploy/linux-feed/` systemd units under `/etc/systemd/system`, reload systemd, then run `systemctl start stringer-public-feed.service` with the timer disabled. Confirm the journal reports all editions published. Set the GitHub environment variable `NEWS_FEEDS_KV_ID` in `cloudflare-homepage-worker` to the namespace ID so the Worker deployment binds it as `NEWS_FEEDS`. Manually run **Deploy homepage Worker** on `main`, then check all 11 ordinary public feed URLs for the `x-news-feed-origin: kv` response header and fresh collection timestamps. Allow for KV and edge cache propagation. Confirm desktop and mobile readers show current headlines. Enable `stringer-public-feed.timer` with `systemctl enable --now` and verify one subsequent automatic run before removing the redundant GitHub schedule.
 
-The Worker falls back to Pages for missing or unavailable KV keys. Remove `NEWS_FEEDS_KV_ID` and deploy the Worker again to switch fully to Pages. Stop the Linux timer if rolling back upload behavior.
+The Worker falls back to Pages for missing or unavailable KV keys, and for feed JSON that fails validation or has reached the reader’s snapshot age limit. Remove `NEWS_FEEDS_KV_ID` and deploy the Worker again to switch fully to Pages. Stop the Linux timer if rolling back upload behavior.
 
 ## Continuous integration
 

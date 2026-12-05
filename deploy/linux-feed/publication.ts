@@ -30,7 +30,8 @@ export async function finalizePublicFeeds(site: string) {
       .filter(([id, source]) => id !== 'stringer' && source.stories.length && source.lastSuccessAt)
       .map(([, source]) => source.lastSuccessAt!).sort().at(-1);
     if (!newest) throw new Error(`No verified headlines for ${relative}`);
-    data.generatedAt = newest;
+    // The full English snapshot already records the collection time.
+    if (path) data.generatedAt = newest;
     await writeFile(file, JSON.stringify(data));
   }
 }
