@@ -1,5 +1,8 @@
-import { isHeadlineThumbnail, isPublicAsset, PUBLIC_FEEDS } from '../../public-assets.ts';
+import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
 import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS } from '../../news-model.ts';
+import { validateEditionFeed } from '../../published-feed.ts';
+import { readResponseText } from '../../response.ts';
 import relayConfig from '../../relay-config.ts';
 import type { HTMLRewriter as CloudflareHTMLRewriter, KVNamespace } from '@cloudflare/workers-types';
 
@@ -116,7 +119,7 @@ async function writeEdgeCache(key: Request, response: Response): Promise<void> {
   }
 }
 
-const liveFeedPaths = new Set(PUBLIC_FEEDS);
+const feedLocales = new Map(EDITIONS.map(({path, locale}) => [path ? `${path}/headlines.json` : 'data/news.json', locale]));
 
 async function readPublishedFeed(request: Request, path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
   try {
@@ -124,8 +127,18 @@ async function readPublishedFeed(request: Request, path: string, storage: NonNul
     if (!body) return null;
     const thumbnail = isHeadlineThumbnail(path);
     const head = request.method === 'HEAD';
-    if (head) await body.cancel();
-    return new Response(head ? null : body as unknown as ReadableStream, {headers: {
+    let content: BodyInit | null = body as unknown as ReadableStream;
+    const locale = feedLocales.get(path);
+    if (locale) {
+      const json = await readResponseText(new Response(content));
+      const {generatedAt} = validateEditionFeed(JSON.parse(json), locale);
+      const age = Date.now() - Date.parse(generatedAt);
+      if (age < -60_000 || age >= CDN_SNAPSHOT_MAX_AGE_MS) return null;
+      content = json;
+    } else if (head) {
+      await body.cancel();
+    }
+    return new Response(head ? null : content, {headers: {
       'cache-control': thumbnail ? assetCacheControl('/' + path) : 'public, max-age=60, s-maxage=60',
       'content-type': thumbnail ? 'image/webp' : 'application/json; charset=utf-8',
       'x-news-feed-origin': 'kv',
@@ -193,7 +206,7 @@ export default {
     const cacheable = request.method === 'GET' && !explicitEdition;
     const cacheKey = cacheable ? edgeCacheKey(request, route, env) : null;
     const asset = route.kind === 'asset' ? route.path.slice(1) : '';
-    const storage = env.NEWS_FEEDS && (liveFeedPaths.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
+    const storage = env.NEWS_FEEDS && (feedLocales.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
     const storageCacheKey = cacheKey && storage ? new Request(cacheKey.url + (new URL(cacheKey.url).search ? '&' : '?') + '__storage=kv') : null;
     if (storage) {
       const cached = storageCacheKey && await readEdgeCache(storageCacheKey);

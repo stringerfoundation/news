@@ -2,6 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { routeFor } from './worker.ts';
 import { EDITIONS } from '../../reader-locales.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS, SOURCES } from '../../news-model.ts';
 
 class MemoryCache {
   entries = new Map<string, Response>();
@@ -201,21 +202,32 @@ test('GitHub project Pages keeps its repository path for homepage and assets', a
   assert.deepEqual(visited, ['https://example.github.io/stringer-news/?campaign=test', 'https://example.github.io/stringer-news/style.css?v=abc']);
 });
 
+function snapshotJson(generatedAt: string, stringerAttempt = generatedAt) {
+  return JSON.stringify({
+    schemaVersion: 2, generatedAt,
+    sources: Object.fromEntries(SOURCES.map(({id}) => [id, {
+      status: 'paused', stories: [], error: null, lastSuccessAt: null,
+      attemptedAt: id === 'stringer' ? stringerAttempt : generatedAt,
+    }])),
+  });
+}
+
 test('live feed requests use KV before consulting Pages', async t => {
+  const snapshot = snapshotJson(new Date().toISOString());
   const keys: string[] = [];
   const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages fallback'));
   const storage = {
     async get(key: string, type: string) {
       keys.push(key);
       assert.equal(type, 'stream');
-      return key === 'data/news.json' ? new Response('{}').body : null;
+      return key === 'data/news.json' ? new Response(snapshot).body : null;
     },
   } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
   const env = {...environment, NEWS_FEEDS: storage};
   const path = '/news-assets/data/news.json';
   const response = await worker.fetch(request(path), env);
   assert.equal(response.headers.get('x-news-feed-origin'), 'kv');
-  assert.equal(await response.text(), '{}');
+  assert.equal(await response.text(), snapshot);
   const cached = await worker.fetch(request(path), env);
   assert.equal(cached.headers.get('x-worker-cache'), 'HIT');
   assert.deepEqual(keys, ['data/news.json']);
@@ -227,6 +239,26 @@ test('live feed requests use KV before consulting Pages', async t => {
   assert.equal(await missing.text(), 'Pages fallback');
   await worker.fetch(request('/news-assets/app.js'), env);
   assert.deepEqual(keys, ['data/news.json', 'data/news.json', 'fr/headlines.json']);
+  assert.equal(origin.mock.callCount(), 2);
+});
+
+test('the public feed falls back to Pages when KV returns invalid or stale JSON', async t => {
+  const now = Date.now();
+  const current = new Date(now).toISOString();
+  const pages = snapshotJson(current);
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response(pages));
+  for (const [label, invalid] of [
+    ['chronology', snapshotJson(current, new Date(now + 1).toISOString())],
+    ['stale', snapshotJson(new Date(now - CDN_SNAPSHOT_MAX_AGE_MS).toISOString())],
+  ]) {
+    const storage = {
+      async get() { return new Response(invalid).body; },
+    } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+    const response = await worker.fetch(request('/news-assets/data/news.json?case=' + label),
+      {...environment, NEWS_FEEDS: storage});
+    assert.equal(response.headers.get('x-news-feed-origin'), null);
+    assert.equal(await response.text(), pages);
+  }
   assert.equal(origin.mock.callCount(), 2);
 });
 
