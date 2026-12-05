@@ -280,5 +280,8 @@ test('KV thumbnails use their hash and KV failures fall back to Pages', async t 
   assert.equal(await thumbnail.text(), 'img');
   assert.equal(thumbnail.headers.get('content-type'), 'image/webp');
   assert.match(thumbnail.headers.get('cache-control')!, /immutable/);
+  const head = await worker.fetch(request(`/news-assets/${path}?v=test`, 'HEAD'), env);
+  assert.equal(head.headers.get('content-type'), 'image/webp');
+  assert.equal(head.body, null);
   assert.equal(origin.mock.callCount(), 1);
 });
