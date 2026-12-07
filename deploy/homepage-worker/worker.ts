@@ -25,6 +25,7 @@ interface Environment {
 
 type Route =
   | { kind: 'identity' }
+  | { kind: 'google-verification' }
   | { kind: 'donate'; search: string }
   | { kind: 'about'; search: string }
   | { kind: 'legacy' }
@@ -34,6 +35,7 @@ type Route =
   | { kind: 'asset'; path: string };
 
 const prefix = '/news-assets/';
+const googleVerificationFile = 'googlee49d84581c36e074.html';
 const editionPaths = new Map<string, Locale>(EDITIONS.map(({ path, locale }) => [path ? `/${path}/` : '/', locale]));
 const pathsByLocale = new Map<string, string>([...editionPaths].map(([path, locale]) => [locale, path]));
 const editionCookie = 'stringer_edition';
@@ -62,6 +64,7 @@ export function routeFor(request: Request): Route {
   if (url.pathname === '/.well-known/nostr.json' && ['GET', 'HEAD', 'OPTIONS'].includes(request.method))
     return { kind: 'identity' };
   if (!['GET', 'HEAD'].includes(request.method)) return { kind: 'legacy' };
+  if (url.pathname === '/' + googleVerificationFile) return { kind: 'google-verification' };
   if (url.pathname === '/donate' || url.pathname === '/donate/')
     return { kind: 'donate', search: url.search };
   if (url.pathname === '/who-we-are' || url.pathname === '/who-we-are/')
@@ -165,6 +168,10 @@ export default {
       });
       return new Response(request.method === 'HEAD' ? null : body, { headers });
     }
+    if (route.kind === 'google-verification')
+      return new Response(request.method === 'HEAD' ? null : `google-site-verification: ${googleVerificationFile}`, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
     if (route.kind === 'donate')
       return new Response(null, {
         status: 301,
