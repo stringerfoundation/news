@@ -144,6 +144,20 @@ test('who-we-are redirects GET and HEAD to about, preserving the query string', 
   }
   assert.equal(routeFor(request('/who-we-are', 'POST')).kind, 'legacy');
 });
+test('the Google verification file is served directly at the apex path', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Unexpected origin'));
+  const path = '/googlee49d84581c36e074.html';
+  const response = await worker.fetch(request(path), environment);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(await response.text(), 'google-site-verification: googlee49d84581c36e074.html');
+  const head = await worker.fetch(request(path, 'HEAD'), environment);
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal(routeFor(request(path, 'POST')).kind, 'legacy');
+  assert.equal(origin.mock.callCount(), 0);
+});
+
 test('apex NIP-05 identifies the Stringer profile directly with browser CORS support', async t => {
   t.mock.method(globalThis, 'fetch', () => { throw new Error('Identity must not depend on an upstream request'); });
   const response = await worker.fetch(request('/.well-known/nostr.json?name=_'), environment);
