@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { finalizePublicFeeds, publishThumbnails } from '../deploy/linux-feed/publication.ts';
+import { finalizePublicFeeds, localizedCycle, publishThumbnails, shouldPublishEdition } from '../deploy/linux-feed/publication.ts';
 import { sourcesForLocale } from '../edition-sources.ts';
 import { validateSnapshot } from '../news-model.ts';
 import { EDITIONS } from '../reader-locales.ts';
@@ -19,6 +19,7 @@ test('thumbnail uploads are reused across publisher runs and refreshed before KV
   });
 
   await publish();
+  await publishThumbnails(cache, endpoint, [], async () => assert.fail('Unexpected thumbnail upload'));
   await publish();
   assert.deepEqual(uploads, [image]);
 
@@ -26,6 +27,30 @@ test('thumbnail uploads are reused across publisher runs and refreshed before KV
   await writeFile(file, JSON.stringify({endpoint, uploads: [[image, Date.now() - 86_400_000]]}));
   await publish();
   assert.deepEqual(uploads, [image, image]);
+});
+
+test('only an edition change or a due verification timestamp requires a write', () => {
+  const at = (hours: number) => new Date(Date.UTC(2026, 11, 7) + hours * 3_600_000).toISOString();
+  const previous = {
+    generatedAt: at(0),
+    sources: {wire: {attemptedAt: at(0), lastSuccessAt: at(0), status: 'success' as const, error: null, stories: []}},
+  };
+  const checked = (hours: number) => ({
+    generatedAt: at(hours),
+    sources: {wire: {...previous.sources.wire, attemptedAt: at(hours), lastSuccessAt: at(hours)}},
+  });
+  assert.equal(shouldPublishEdition(checked(0.5), undefined, true), true);
+  assert.equal(shouldPublishEdition(checked(0.5), previous, true), false);
+  assert.equal(shouldPublishEdition(checked(1.5), previous, true), true);
+  assert.equal(shouldPublishEdition(checked(6), previous, false), true);
+  const failed = checked(0.5);
+  assert.equal(shouldPublishEdition({...failed, sources: {wire: {...failed.sources.wire, status: 'failure'}}}, previous, true), true);
+  assert.equal(shouldPublishEdition(
+    {...checked(0.5), sources: {stringer: checked(0.5).sources.wire}},
+    {...previous, sources: {stringer: previous.sources.wire}}, true,
+  ), true);
+  assert.equal(localizedCycle(Date.parse(at(5.5))), localizedCycle(Date.parse(at(0))));
+  assert.equal(localizedCycle(Date.parse(at(6))), localizedCycle(Date.parse(at(0))) + 1);
 });
 
 test('Linux publication preserves the English collection time when Stringer was checked last', async t => {

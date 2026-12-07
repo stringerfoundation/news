@@ -1,11 +1,34 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { EDITIONS } from '../../reader-locales.ts';
 import { validateSnapshot } from '../../news-model.ts';
-import { validateEditionFeed } from '../../published-feed.ts';
+import { validateEditionFeed, type EditionFeed } from '../../published-feed.ts';
 import type { Snapshot } from '../../relay/types.ts';
 
 const thumbnailRefreshMs = 24 * 60 * 60 * 1000;
+const englishVerificationIntervalMs = 90 * 60 * 1000;
+const localizedIntervalMs = 6 * 60 * 60 * 1000;
+
+export function localizedCycle(now: number): number {
+  return Math.floor(now / localizedIntervalMs);
+}
+
+function editionContent({generatedAt: _generatedAt, sources, ...content}: EditionFeed) {
+  return {...content, sources: Object.fromEntries(Object.entries(sources).map(([id, source]) => {
+    // The daily Stringer collection uses its published attempt time to decide when to run.
+    if (id === 'stringer') return [id, source];
+    const {attemptedAt: _attemptedAt, lastSuccessAt, ...rest} = source;
+    return [id, {...rest, hasSucceeded: lastSuccessAt !== null}];
+  }))};
+}
+
+export function shouldPublishEdition(next: EditionFeed, live: EditionFeed | undefined, english: boolean) {
+  if (!live || !isDeepStrictEqual(editionContent(next), editionContent(live))) return true;
+  // Periodically publish real verification timestamps so quiet feeds do not age out.
+  const interval = english ? englishVerificationIntervalMs : localizedIntervalMs / 2;
+  return Date.parse(next.generatedAt) - Date.parse(live.generatedAt) >= interval;
+}
 
 export async function publishThumbnails(
   cache: string, endpoint: string, images: Iterable<string>, upload: (image: string) => Promise<void>,
@@ -18,14 +41,11 @@ export async function publishThumbnails(
   } catch {
     // Missing or damaged local state can be rebuilt by uploading the selected images.
   }
-  const uploads = new Map<string, number>();
+  const now = Date.now();
+  const uploads = new Map([...previous].filter(([, uploaded]) =>
+    typeof uploaded === 'number' && uploaded <= now && now - uploaded < thumbnailRefreshMs));
   for (const image of images) {
-    const now = Date.now();
-    const uploaded = previous.get(image);
-    if (typeof uploaded === 'number' && uploaded <= now && now - uploaded < thumbnailRefreshMs) {
-      uploads.set(image, uploaded);
-      continue;
-    }
+    if (uploads.has(image)) continue;
     await upload(image);
     uploads.set(image, Date.now());
   }
@@ -47,10 +67,10 @@ export function directSnapshot(snapshot: Snapshot): Snapshot {
   return direct;
 }
 
-export async function finalizePublicFeeds(site: string) {
+export async function finalizePublicFeeds(site: string, editions: readonly typeof EDITIONS[number][] = EDITIONS) {
   const englishPath = join(site, 'data/news.json');
   const english = directSnapshot(validateSnapshot(JSON.parse(await readFile(englishPath, 'utf8'))));
-  for (const {path, locale} of EDITIONS) {
+  for (const {path, locale} of editions) {
     const relative = path ? `${path}/headlines.json` : 'data/news.json';
     const file = join(site, relative);
     const data = path ? JSON.parse(await readFile(file, 'utf8')) : english;

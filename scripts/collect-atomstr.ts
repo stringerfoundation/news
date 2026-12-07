@@ -8,11 +8,12 @@ import type { AtomstrSource, SourceState } from '../relay/types.ts';
 export async function embedAtomstrHeadlines(
   site: string,
   collect: (sources: readonly AtomstrSource[]) => Promise<Record<string, SourceState>>,
+  editions: readonly typeof EDITIONS[number][] = EDITIONS,
 ) {
   // Read Portuguese once because the two editions share a catalogue.
   const catalogues = new Map<readonly AtomstrSource[], Record<string, SourceState>>();
   const generatedAt = new Date().toISOString();
-  for (const {path, locale} of EDITIONS) {
+  for (const {path, locale} of editions) {
     const sources = path ? EDITION_SOURCES[locale] : ENGLISH_ATOMSTR_SOURCES;
     if (!sources) continue;
     let entries = catalogues.get(sources);

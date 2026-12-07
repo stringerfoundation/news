@@ -14,6 +14,7 @@ ISSUE_LABEL = 'production-monitor'
 STATE_FILE = Path(os.environ.get('MONITOR_STATE_FILE', 'monitor-state/state.json'))
 API = 'https://api.github.com'
 MAX_AGE = timedelta(hours=2)
+LOCALIZED_MAX_AGE = timedelta(hours=8)
 FUTURE_TOLERANCE = timedelta(minutes=5)
 
 
@@ -29,7 +30,7 @@ def parse_time(value):
     return parsed.astimezone(timezone.utc)
 
 
-def decode_asset(body, now):
+def decode_asset(path, body, now):
     """Return a structurally verified timestamp, even when it is too old to be fresh."""
     try:
         payload = json.loads(body)
@@ -48,14 +49,15 @@ def decode_asset(body, now):
     # Both must prove a successful, nonempty fetch before their generatedAt is trusted.
     if not successful:
         raise ValueError('no nonempty successful source')
-    if now - generated > MAX_AGE:
+    max_age = MAX_AGE if path == 'data/news.json' else LOCALIZED_MAX_AGE
+    if now - generated > max_age:
         return generated, 'generatedAt is stale'
     return generated, None
 
 
 def inspect_asset(path, body, now):
     """Return a fresh generatedAt only when JSON has a nonempty successful source."""
-    generated, failure = decode_asset(body, now)
+    generated, failure = decode_asset(path, body, now)
     if failure:
         raise ValueError(failure)
     return generated
@@ -69,7 +71,7 @@ def observe(fetch, now):
             status, body = fetch(BASE_URL + path)
             if status != 200:
                 raise ValueError(f'HTTP {status}')
-            stamp, failure = decode_asset(body, now)
+            stamp, failure = decode_asset(path, body, now)
             stamps[path] = stamp
             if failure:
                 failures.append(f'{path}: {failure}')
@@ -99,10 +101,6 @@ def transition(state, stamps, failures, hour_key):
             previous_stamp = parse_time(old_value)
             if current < previous_stamp:
                 failure = f'{path}: generatedAt regressed from {old_value} to {iso}'
-                result_failures[path] = failure
-                iso = None
-            elif current == previous_stamp:
-                failure = f'{path}: generatedAt did not advance from {old_value}'
                 result_failures[path] = failure
                 iso = None
         if failure:
@@ -141,7 +139,7 @@ def sync_issue(repository, token, result):
     opened = next((issue for issue in matches if issue['state'] == 'open'), None)
     if result['incident'] or (opened and result['failures']):
         paths = result.get('incident_assets') or [failure.split(':', 1)[0] for failure in result['failures']]
-        summary = ('The hourly production monitor found assets that missed two consecutive updates.'
+        summary = ('The hourly production monitor found feed problems in two consecutive checks.'
                    if result['incident'] else
                    'The hourly production monitor found an ongoing feed problem and is retaining this issue until the public assets recover.')
         body = (summary + '\n\n'

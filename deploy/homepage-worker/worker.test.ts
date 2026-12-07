@@ -2,7 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { routeFor } from './worker.ts';
 import { EDITIONS } from '../../reader-locales.ts';
-import { CDN_SNAPSHOT_MAX_AGE_MS, SOURCES } from '../../news-model.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS, SOURCES } from '../../news-model.ts';
 
 class MemoryCache {
   entries = new Map<string, Response>();
@@ -277,6 +277,33 @@ test('the public feed falls back to Pages when KV returns invalid or stale JSON'
     assert.equal(await response.text(), pages);
   }
   assert.equal(origin.mock.callCount(), 2);
+});
+
+test('localized feeds remain usable until the six-hour schedule and retry window elapse', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
+  const env = {...environment, NEWS_FEEDS: {
+    async get() {
+      return new Response(JSON.stringify({
+        generatedAt: new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString(),
+        sources: {},
+      })).body;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
+  const healthy = await worker.fetch(request('/news-assets/fr/headlines.json'), env);
+  assert.equal(healthy.headers.get('x-news-feed-origin'), 'kv');
+  await healthy.text();
+
+  const expiredEnv = {...env, NEWS_FEEDS: {
+    async get() {
+      return new Response(JSON.stringify({
+        generatedAt: new Date(Date.now() - LOCALIZED_SNAPSHOT_MAX_AGE_MS).toISOString(),
+        sources: {},
+      })).body;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
+  const expired = await worker.fetch(request('/news-assets/es/headlines.json'), expiredEnv);
+  assert.equal(await expired.text(), 'Pages');
+  assert.equal(origin.mock.callCount(), 1);
 });
 
 test('KV thumbnails use their hash and KV failures fall back to Pages', async t => {

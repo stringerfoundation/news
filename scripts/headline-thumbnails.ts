@@ -17,6 +17,7 @@ export interface ThumbnailDependencies {
   download?: (url: string) => Promise<Buffer>;
   concurrency?: number;
   timeBudgetMs?: number;
+  keepUnusedCache?: boolean;
   log?: (line: string) => void;
 }
 interface CachedImage { key: string; hash: string; image?: unknown }
@@ -140,10 +141,13 @@ export async function publishHeadlineThumbnails(site: string, cacheDirectory: st
     while (next < jobs.length) await jobs[next++]!();
   }));
   await mkdir(cacheDirectory, { recursive: true });
-  for (const key of cache.keys()) if (!activeKeys.has(key)) cache.delete(key);
+  if (!dependencies.keepUnusedCache)
+    for (const key of cache.keys()) if (!activeKeys.has(key)) cache.delete(key);
   await writeFile(cacheFile, JSON.stringify([...cache.values()]));
   const cacheAssets = join(cacheDirectory, 'assets');
-  for (const directory of [join(site, 'assets', 'headline-thumbnails'), cacheAssets]) {
+  const directories = [join(site, 'assets', 'headline-thumbnails')];
+  if (!dependencies.keepUnusedCache) directories.push(cacheAssets);
+  for (const directory of directories) {
     try { for (const name of await readdir(directory)) if (!currentAssets.has(name)) await rm(join(directory, name), { force: true }); }
     catch { /* Empty directories are valid when no approved image is available. */ }
   }
