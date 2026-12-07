@@ -1,6 +1,6 @@
 import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
 import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
-import { CDN_SNAPSHOT_MAX_AGE_MS } from '../../news-model.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS } from '../../news-model.ts';
 import { validateEditionFeed } from '../../published-feed.ts';
 import { readResponseText } from '../../response.ts';
 import relayConfig from '../../relay-config.ts';
@@ -136,8 +136,9 @@ async function readPublishedFeed(path: string, storage: NonNullable<Environment[
       const json = await readResponseText(new Response(content));
       const {generatedAt} = validateEditionFeed(JSON.parse(json), locale);
       const age = Date.now() - Date.parse(generatedAt);
-      if (age < -60_000 || age >= CDN_SNAPSHOT_MAX_AGE_MS) return null;
-      const ttl = Math.min(300, Math.floor((CDN_SNAPSHOT_MAX_AGE_MS - age) / 1000));
+      const maxAge = locale === 'en-US' ? CDN_SNAPSHOT_MAX_AGE_MS : LOCALIZED_SNAPSHOT_MAX_AGE_MS;
+      if (age < -60_000 || age >= maxAge) return null;
+      const ttl = Math.min(300, Math.floor((maxAge - age) / 1000));
       cacheControl = `public, max-age=${Math.min(60, ttl)}, s-maxage=${ttl}`;
       content = json;
     }

@@ -14,7 +14,7 @@ import { refreshSwahiliSource, swahiliPublisher } from './sources/sw.ts';
 import { collectedSwahiliPublishers } from './swahili-publishers.ts';
 import { ATOMSTR_MAX_AGE_MS } from './atomstr-config.ts';
 import { withEnglishAtomstrFallback, type EmbeddedAtomstr } from './english-atomstr.ts';
-import { SOURCES, CONTENT_PERMISSIONS, STALE_MS, CDN_SNAPSHOT_MAX_AGE_MS, applyContentPermissions, safeUrl, safeImageUrl, articleLink, validateSnapshot, worldStories, formatLocalDateTime, formatPublicationDate } from './news-model.js';
+import { SOURCES, CONTENT_PERMISSIONS, STALE_MS, CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS, applyContentPermissions, safeUrl, safeImageUrl, articleLink, validateSnapshot, worldStories, formatLocalDateTime, formatPublicationDate } from './news-model.js';
 import relayConfig from './relay-config.js';
 import { STRINGER_MEDIA } from './stringer-media.js';
 import { isHeadlineThumbnail } from './public-assets.js';
@@ -974,7 +974,8 @@ function renderStatuses() {
     }
   }
   const displayed = snapshot ? displayedWorldSources() : null;
-  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS) {
+  const maxEditionAge = localizedEdition ? LOCALIZED_SNAPSHOT_MAX_AGE_MS : CDN_SNAPSHOT_MAX_AGE_MS;
+  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= maxEditionAge) {
     const staleNotice = t('This edition was last verified at {time}. Updates are unavailable; retrying automatically.', {
       time: formatLocalDateTime(snapshot.generatedAt, locale),
     });
