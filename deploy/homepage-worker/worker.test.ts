@@ -227,18 +227,21 @@ test('live feed requests use KV before consulting Pages', async t => {
   const path = '/news-assets/data/news.json';
   const response = await worker.fetch(request(path), env);
   assert.equal(response.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=60, s-maxage=300');
   assert.equal(await response.text(), snapshot);
-  const cached = await worker.fetch(request(path), env);
+  const cached = await worker.fetch(request(path + '?refresh=1'), env);
   assert.equal(cached.headers.get('x-worker-cache'), 'HIT');
+  assert.equal(await cached.text(), snapshot);
   assert.deepEqual(keys, ['data/news.json']);
   const head = await worker.fetch(request(path, 'HEAD'), env);
   assert.equal(head.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(head.headers.get('x-worker-cache'), 'HIT');
   assert.equal(await head.text(), '');
   assert.equal(origin.mock.callCount(), 0);
   const missing = await worker.fetch(request('/news-assets/fr/headlines.json'), env);
   assert.equal(await missing.text(), 'Pages fallback');
   await worker.fetch(request('/news-assets/app.js'), env);
-  assert.deepEqual(keys, ['data/news.json', 'data/news.json', 'fr/headlines.json']);
+  assert.deepEqual(keys, ['data/news.json', 'fr/headlines.json']);
   assert.equal(origin.mock.callCount(), 2);
 });
 
@@ -282,6 +285,7 @@ test('KV thumbnails use their hash and KV failures fall back to Pages', async t 
   assert.match(thumbnail.headers.get('cache-control')!, /immutable/);
   const head = await worker.fetch(request(`/news-assets/${path}?v=test`, 'HEAD'), env);
   assert.equal(head.headers.get('content-type'), 'image/webp');
+  assert.equal(head.headers.get('x-worker-cache'), 'HIT');
   assert.equal(head.body, null);
   assert.equal(origin.mock.callCount(), 1);
 });

@@ -121,25 +121,25 @@ async function writeEdgeCache(key: Request, response: Response): Promise<void> {
 
 const feedLocales = new Map(EDITIONS.map(({path, locale}) => [path ? `${path}/headlines.json` : 'data/news.json', locale]));
 
-async function readPublishedFeed(request: Request, path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
+async function readPublishedFeed(path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
   try {
     const body = await storage.get(path, 'stream');
     if (!body) return null;
     const thumbnail = isHeadlineThumbnail(path);
-    const head = request.method === 'HEAD';
     let content: BodyInit | null = body as unknown as ReadableStream;
+    let cacheControl = assetCacheControl('/' + path);
     const locale = feedLocales.get(path);
     if (locale) {
       const json = await readResponseText(new Response(content));
       const {generatedAt} = validateEditionFeed(JSON.parse(json), locale);
       const age = Date.now() - Date.parse(generatedAt);
       if (age < -60_000 || age >= CDN_SNAPSHOT_MAX_AGE_MS) return null;
+      const ttl = Math.min(300, Math.floor((CDN_SNAPSHOT_MAX_AGE_MS - age) / 1000));
+      cacheControl = `public, max-age=${Math.min(60, ttl)}, s-maxage=${ttl}`;
       content = json;
-    } else if (head) {
-      await body.cancel();
     }
-    return new Response(head ? null : content, {headers: {
-      'cache-control': thumbnail ? assetCacheControl('/' + path) : 'public, max-age=60, s-maxage=60',
+    return new Response(content, {headers: {
+      'cache-control': cacheControl,
       'content-type': thumbnail ? 'image/webp' : 'application/json; charset=utf-8',
       'x-news-feed-origin': 'kv',
     }});
@@ -207,14 +207,20 @@ export default {
     const cacheKey = cacheable ? edgeCacheKey(request, route, env) : null;
     const asset = route.kind === 'asset' ? route.path.slice(1) : '';
     const storage = env.NEWS_FEEDS && (feedLocales.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
-    const storageCacheKey = cacheKey && storage ? new Request(cacheKey.url + (new URL(cacheKey.url).search ? '&' : '?') + '__storage=kv') : null;
     if (storage) {
-      const cached = storageCacheKey && await readEdgeCache(storageCacheKey);
-      if (cached) return withCacheStatus(cached, 'HIT');
-      const feed = await readPublishedFeed(request, asset, storage);
+      // KV looks up the path alone. All query variants and HEAD share the same cached GET.
+      const keyUrl = new URL(request.url);
+      keyUrl.search = '__storage=kv';
+      const storageCacheKey = new Request(keyUrl);
+      const cached = await readEdgeCache(storageCacheKey);
+      const feed = cached ?? await readPublishedFeed(asset, storage);
       if (feed) {
-        const response = withCacheStatus(feed, 'MISS');
-        if (storageCacheKey) await writeEdgeCache(storageCacheKey, response);
+        const response = withCacheStatus(feed, cached ? 'HIT' : 'MISS');
+        if (!cached) await writeEdgeCache(storageCacheKey, response);
+        if (request.method === 'HEAD') {
+          void response.body?.cancel().catch(() => {});
+          return new Response(null, response);
+        }
         return response;
       }
     }
