@@ -8,7 +8,7 @@ import { readAtomstrSources } from '../../relay/atomstr-reader.ts';
 import { collect, fetchText } from '../../scripts/collect.ts';
 import { embedAtomstrHeadlines } from '../../scripts/collect-atomstr.ts';
 import { embedSwahiliHeadlines } from '../../scripts/collect-swahili.ts';
-import { directSnapshot, finalizePublicFeeds } from './publication.ts';
+import { directSnapshot, finalizePublicFeeds, publishThumbnails } from './publication.ts';
 import { publishHeadlineThumbnails } from '../../scripts/headline-thumbnails.ts';
 import { overlayFeed } from '../../scripts/overlay-feed.ts';
 
@@ -51,7 +51,7 @@ async function collectFeeds(work: string, thumbnailCache: string) {
   return previous;
 }
 
-async function publishRelease(site: string) {
+async function publishRelease(site: string, thumbnailCache: string) {
   const {NEWS_FEED_UPLOAD_URL: endpoint, NEWS_FEED_UPLOAD_TOKEN: token} = process.env;
   if (!endpoint || !/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev$/.test(endpoint) || !token || !/^[a-f0-9]{64}$/.test(token))
     throw new Error('Workers KV publisher URL or credential is missing');
@@ -80,21 +80,24 @@ async function publishRelease(site: string) {
       if (images.size === 6) break;
     }
   }
-  for (const image of images) await upload(image, new Uint8Array(await readFile(join(site, image))));
+  await publishThumbnails(thumbnailCache, endpoint, images, async image => {
+    await upload(image, new Uint8Array(await readFile(join(site, image))));
+  });
   for (const {path, data} of feeds) {
     if (data.thumbnails) data.thumbnails = Object.fromEntries(Object.entries(data.thumbnails)
       .filter(([, thumb]) => !thumb || images.has(thumb.file)));
     await upload(path, new TextEncoder().encode(JSON.stringify(data)));
   }
-  console.log(`Published ${feeds.length} editions and ${images.size} thumbnails to Workers KV`);
+  console.log(`Published ${feeds.length} editions with ${images.size} available thumbnails to Workers KV`);
 }
 
 const output = process.argv[2];
 const work = output ?? await mkdtemp(join(tmpdir(), 'stringer-public-feed-'));
+const thumbnailCache = process.env.THUMBNAIL_CACHE ?? join(work, 'thumbnail-cache');
 try {
-  const site = await collectFeeds(work, process.env.THUMBNAIL_CACHE ?? join(work, 'thumbnail-cache'));
+  const site = await collectFeeds(work, thumbnailCache);
   if (output) console.log(`Collected ${PUBLIC_FEEDS.length} editions in ${site}`);
-  else await publishRelease(site);
+  else await publishRelease(site, thumbnailCache);
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Public feed collection failed');
   process.exitCode = 1;

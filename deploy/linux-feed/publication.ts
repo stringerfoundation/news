@@ -1,9 +1,38 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { EDITIONS } from '../../reader-locales.ts';
 import { validateSnapshot } from '../../news-model.ts';
 import { validateEditionFeed } from '../../published-feed.ts';
 import type { Snapshot } from '../../relay/types.ts';
+
+const thumbnailRefreshMs = 24 * 60 * 60 * 1000;
+
+export async function publishThumbnails(
+  cache: string, endpoint: string, images: Iterable<string>, upload: (image: string) => Promise<void>,
+) {
+  const file = join(cache, 'kv-thumbnail-uploads.json');
+  let previous: Map<string, number> = new Map();
+  try {
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    if (saved?.endpoint === endpoint && Array.isArray(saved.uploads)) previous = new Map(saved.uploads);
+  } catch {
+    // Missing or damaged local state can be rebuilt by uploading the selected images.
+  }
+  const uploads = new Map<string, number>();
+  for (const image of images) {
+    const now = Date.now();
+    const uploaded = previous.get(image);
+    if (typeof uploaded === 'number' && uploaded <= now && now - uploaded < thumbnailRefreshMs) {
+      uploads.set(image, uploaded);
+      continue;
+    }
+    await upload(image);
+    uploads.set(image, Date.now());
+  }
+  const pending = file + '.tmp';
+  await writeFile(pending, JSON.stringify({endpoint, uploads: [...uploads]}));
+  await rename(pending, file);
+}
 
 export function directSnapshot(snapshot: Snapshot): Snapshot {
   const {imageCandidates: _candidates, illustrations: _approvals, ...direct} = snapshot;
