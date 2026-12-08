@@ -711,7 +711,7 @@ function renderStories(target: HTMLElement, stories: DisplayStory[], emptyMessag
       ? imageOptions(imageStoryId).find(image => !skippedImages.get(choiceKey(imageStoryId))?.includes(image.filePage))
       : hasPublishedThumbnail ? undefined : search?.results[0]);
     const imageData = wire ? commons : story.image;
-    const imageUrl = wire ? (publishedThumbnail ? new URL(`./${publishedThumbnail.file}`, import.meta.url).href : commons?.url) : safeImageUrl(imageData?.url) || localImage;
+    const imageUrl = wire ? (publishedThumbnail ? new URL(`./${publishedThumbnail.file}`, feedRoot).href : commons?.url) : safeImageUrl(imageData?.url) || localImage;
     const suggested = publishedThumbnail ? publishedThumbnail.suggested : !!commons && !publishedImage && commons.filePage !== selection?.winner?.filePage;
     const key = JSON.stringify([story, hasPublishedThumbnail, publishedThumbnail?.file, commons && imageCreditKey(commons), !!(imageStoryId && trusted),
       commons ? null : [search?.error, search?.searched, !!search?.results.length]]);
