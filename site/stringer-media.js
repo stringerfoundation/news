@@ -1,4 +1,4 @@
-import { publicationFallback } from "./publications.js?v=bff289d137156231";
+import { publicationFallback } from "./publications.js?v=1abd399bb1a32e28";
 const images = [
   [
     "https://www.telegraph.co.uk/global-health/terror-and-security/injured-ukrainian-soldiers-taking-up-tattooing-as-therapy/",
