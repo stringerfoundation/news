@@ -1,4 +1,8 @@
 const russian: Readonly<Record<string, string>> = {
+  "Close": "Закрыть",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "Фонд Stringer отмечает и поддерживает смелых журналистов.",
+  "A reporter is killed every three days.": "Каждые три дня погибает один журналист.",
+  "Get involved and support them.": "Присоединяйтесь и поддержите их.",
   'Preview · {date}': 'Предпросмотр · {date}',
   'Headlines from publishers in this language.': 'Заголовки русскоязычных СМИ.',
   'Close menu': 'Закрыть меню',

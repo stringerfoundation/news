@@ -1,4 +1,8 @@
 const arabic: Readonly<Record<string, string>> = {
+  "Close": "إغلاق",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "تكرّم مؤسسة سترينغر الصحفيين الشجعان وتدعمهم.",
+  "A reporter is killed every three days.": "يُقتل صحفي كل ثلاثة أيام.",
+  "Get involved and support them.": "شارك في دعمهم.",
   'Preview · {date}': 'معاينة · {date}',
   'Headlines from publishers in this language.': 'عناوين من وسائل إعلام باللغة العربية.',
   'Close menu': 'إغلاق القائمة', 'Open menu': 'فتح القائمة', 'Sources': 'المصادر',

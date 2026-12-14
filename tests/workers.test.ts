@@ -116,7 +116,7 @@ test('homepage rewrites relative navigation and indexing only on the configured 
   );
   for (const [host, path, indexing, publicIndex] of [
     ['example.org', '/', 'true', true],
-    ['example.org', '/br/', 'true', true],
+    ['example.org', '/pt/', 'true', true],
     ['preview.example.org', '/pt/', 'true', false],
     ['example.org', '/', 'false', false],
   ] as const) {
@@ -151,8 +151,8 @@ test('homepage rewrites relative navigation and indexing only on the configured 
   assert.equal(selected.status, 200);
   assert.equal(selected.headers.get('cache-control'), 'no-store');
   assert.equal(selected.headers.get('set-cookie'), 'stringer_edition=en-US; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax');
-  const brazil = await worker.fetch(request('/br/?edition=pt-BR'), env);
-  assert.match(brazil.headers.get('set-cookie') ?? '', /^stringer_edition=pt-BR;/);
+  const portuguese = await worker.fetch(request('/pt/?edition=pt-PT'), env);
+  assert.match(portuguese.headers.get('set-cookie') ?? '', /^stringer_edition=pt-PT;/);
 });
 test('CDN snapshot and modules get short shared cache headers without immutable', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async () => new Response('{"schemaVersion":2}', {

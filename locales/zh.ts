@@ -1,4 +1,8 @@
 const chinese: Readonly<Record<string, string>> = {
+  "Close": "关闭",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "斯特林格基金会表彰并支持勇敢的记者。",
+  "A reporter is killed every three days.": "每三天就有一名记者遇害。",
+  "Get involved and support them.": "加入我们，支持他们。",
   'Preview · {date}': '预览 · {date}',
   'Headlines from publishers in this language.': '中文媒体的新闻标题。',
   'Close menu': '关闭菜单', 'Open menu': '打开菜单', 'Sources': '来源',

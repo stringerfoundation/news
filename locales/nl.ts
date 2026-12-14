@@ -1,4 +1,8 @@
 const dutch: Readonly<Record<string, string>> = {
+  "Close": "Sluiten",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "De Stringer Foundation erkent en steunt moedige journalisten.",
+  "A reporter is killed every three days.": "Elke drie dagen wordt er een journalist gedood.",
+  "Get involved and support them.": "Doe mee en steun hen.",
   'Preview · {date}': 'Voorbeeld · {date}',
   'Headlines from publishers in this language.': 'Koppen van Nederlandstalige nieuwsmedia.',
   'Close menu': 'Menu sluiten', 'Open menu': 'Menu openen', 'Sources': 'Bronnen',

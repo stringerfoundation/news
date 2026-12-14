@@ -1,4 +1,8 @@
 const spanish: Readonly<Record<string, string>> = {
+  "Close": "Cerrar",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "La Fundación Stringer reconoce y apoya a periodistas valientes.",
+  "A reporter is killed every three days.": "Cada tres días asesinan a un periodista.",
+  "Get involved and support them.": "Participa y apóyalos.",
   'Preview · {date}': 'Vista previa · {date}',
   'Headlines from publishers in this language.': 'Titulares de medios en español.',
   'Close menu': 'Cerrar menú', 'Open menu': 'Abrir menú', 'Sources': 'Fuentes',
@@ -31,7 +35,7 @@ const spanish: Readonly<Record<string, string>> = {
   '{count} queued': '{count} en cola', 'Read {title} at the original source': 'Leer {title} en la fuente original',
   'Atomstr mirror timestamp ({zone})': 'Fecha y hora del espejo de Atomstr ({zone})',
   'via {network} / Atomstr': 'vía {network} / Atomstr',
-  'Atomstr mirrors; these are not official publisher Nostr accounts.': 'Espejos de Atomstr; no son cuentas oficiales de Nostr de los editores.',
+  'Atomstr mirrors; these are not official publisher Nostr accounts.': 'BBC Mundo, DW Español y RFI Español ofrecen canales RSS oficiales. Las demás fuentes llegan a través de Atomstr, no de cuentas oficiales de los medios en Nostr.',
   'Image credits': "Créditos de la imagen",
   'Image unavailable': "Imagen no disponible",
   'Automatically suggested image': "Imagen sugerida automáticamente",

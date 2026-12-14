@@ -1,4 +1,8 @@
 const french: Readonly<Record<string, string>> = {
+  "Close": "Fermer",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "La Fondation Stringer met à l’honneur et soutient les journalistes courageux.",
+  "A reporter is killed every three days.": "Un journaliste est tué tous les trois jours.",
+  "Get involved and support them.": "Mobilisez-vous pour les soutenir.",
   'Preview · {date}': 'Aperçu · {date}',
   'Headlines from publishers in this language.': 'Titres de médias francophones.',
   'Close menu': 'Fermer le menu', 'Open menu': 'Ouvrir le menu', 'Sources': 'Sources',

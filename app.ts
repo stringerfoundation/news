@@ -1,3 +1,4 @@
+import { rssPublishersForLocale } from './sources/es-rss.ts';
 import { readResponseText } from './response.js';
 import { validateEditionFeed } from './published-feed.js';
 import type { SourceState, Snapshot } from './relay/types.js';
@@ -67,7 +68,8 @@ document.addEventListener('keydown', event => {
 });
 matchMedia('(max-width: 920px)').addEventListener('change', () => setHeaderMenu(false));
 const feedback = requiredElement('#refresh-status');
-const publisherSources = swahiliEdition ? [swahiliPublisher, ...collectedSwahiliPublishers] : localizedEdition ? mirrorSources : SOURCES.filter(source => source.id !== 'stringer');
+const publisherSources = swahiliEdition ? [swahiliPublisher, ...collectedSwahiliPublishers] : localizedEdition
+  ? [...mirrorSources, ...(relayConfig.publishedReader ? rssPublishersForLocale(locale) : [])] : SOURCES.filter(source => source.id !== 'stringer');
 const sourcePreferenceKey = `stringer-disabled-sources-${locale.startsWith('pt-') ? 'pt' : locale}-v1`;
 let disabledSources = new Set<string>();
 try {
@@ -118,6 +120,8 @@ if (sourceSearch) {
 const feedRoot = document.querySelector<HTMLScriptElement>('script[data-feed-root]')?.dataset.feedRoot || import.meta.url;
 const interval = 5 * 60 * 1000;
 let snapshot: Snapshot | null = null;
+// Embedded HTML carries a short preview. Only a complete edition can supersede another complete edition.
+let publishedEditionTime = 0;
 const publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
 const publishedSnapshotCacheKey = 'stringer:published-snapshot:v1';
 function readPublishedSnapshotCache(): Snapshot | null {
@@ -936,8 +940,10 @@ function updateStoryVisibility() {
     const bottom = stringerList.getBoundingClientRect().bottom;
     let reachedEnd = false;
     // Keep complete headlines through the end of the Courageous Stories column.
-    for (const card of requiredElement('#world-news').querySelectorAll('article')) {
-      card.hidden = reachedEnd;
+    const world = sections[0]!;
+    for (const card of world.list.querySelectorAll('article')) {
+      if (reachedEnd && localizedEdition) world.button.hidden = false;
+      card.hidden = reachedEnd && !(localizedEdition && world.expanded);
       if (!reachedEnd && card.getBoundingClientRect().bottom >= bottom) reachedEnd = true;
     }
   }
@@ -1002,17 +1008,10 @@ function renderStatuses() {
       }
       if (entry.status === 'failure' && !(loading && entry.unavailable)) {
         const hasStories = displayed[source.id]!.stories.length || entry.stories.length || (source.id === 'stringer' && showingEmbeddedStringer);
-        target.append(element('p', t('{source}: refresh unavailable.{retained}', {source: source.name, retained: t(hasStories ? ' Showing previously collected stories.' : ' No stories available.')}), 'warning'));
+        const warning = t('{source}: refresh unavailable.{retained}', {source: source.name, retained: t(hasStories ? ' Showing previously collected stories.' : ' No stories available.')});
+        if (localizedEdition && group === 'world') notes.push(warning);
+        else target.append(element('p', warning, 'warning'));
       }
-    }
-  }
-  if (localizedEdition) {
-    const target = requiredElement('#world-status');
-    const warnings = [...target.children];
-    if (warnings.length) {
-      const details = element('details');
-      details.append(element('summary', t('Unavailable sources ({count})', {count: warnings.length})), ...warnings);
-      target.replaceChildren(details);
     }
   }
   for (const note of notes) relayDetails.append(element('p', note));
@@ -1050,7 +1049,7 @@ function renderWorld() {
     const button = element('button', t('Enable all'), 'enable-all-empty');
     button.type = 'button'; button.addEventListener('click', enableAllSources); list.append(button);
   }
-  if (worldPaused || allFailed) appendPublisherLinks(list);
+  if (!localizedEdition && worldPaused) appendPublisherLinks(list);
   renderStatuses();
   updateStoryVisibility();
   queueMicrotask(() => { for (const { id, top } of dialogScroll) { const dialog = document.getElementById(id); if (dialog) dialog.scrollTop = top; } });
@@ -1192,6 +1191,17 @@ async function load() {
     if (snapshot) render(); else renderStatuses();
   }
 }
+function includeEmbeddedHeadlines(sources: Snapshot['sources']) {
+  const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
+  for (const {id} of publisherSources) {
+    const cached = sources[id]!;
+    const entry = embeddedAtomstr[id];
+    if (!entry?.lastSuccessAt || entry.lastSuccessAt <= (cached.lastSuccessAt ?? '')) continue;
+    const stories = entry.stories.filter(story => Date.parse(story.publishedAt ?? '') >= cutoff);
+    if (stories.length) sources[id] = {...cached,
+      stories: publishedReader ? [...stories, ...cached.stories] : stories, lastSuccessAt: entry.lastSuccessAt};
+  }
+}
 async function refreshPublishedHeadlines() {
   try {
     const path = EDITIONS.find(edition => edition.locale === locale)!.path;
@@ -1202,10 +1212,12 @@ async function refreshPublishedHeadlines() {
     const data = validateEditionFeed(JSON.parse(await readResponseText(response)), locale);
     const hasVerifiedStories = Object.values(data.sources).some(source => source.status === 'success' && source.stories.length > 0);
     if (!hasVerifiedStories) throw new Error('Published edition is empty');
-    if (Date.parse(data.generatedAt) < Date.parse(snapshot!.generatedAt))
+    const generated = Date.parse(data.generatedAt);
+    if (generated < publishedEditionTime)
       throw new Error('Published edition is older than the retained edition');
-    const newerEdition = Date.parse(data.generatedAt) > Date.parse(snapshot!.generatedAt);
-    if (newerEdition) snapshot!.generatedAt = data.generatedAt;
+    const newerEdition = generated > publishedEditionTime;
+    publishedEditionTime = generated;
+    snapshot!.generatedAt = data.generatedAt;
     publishedThumbnails = readPublishedThumbnails(data.thumbnails);
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1215,6 +1227,7 @@ async function refreshPublishedHeadlines() {
       snapshot!.sources[id] = next && (next.status === 'success' || next.stories.length) ? next : {...previous, status: 'failure'};
     }
     if (newerEdition) savePublishedEditionCache(data);
+    if (!swahiliEdition) includeEmbeddedHeadlines(snapshot!.sources);
   } catch {
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -1237,6 +1250,7 @@ async function loadLocalized() {
       const now = new Date().toISOString();
       const initialSource: SourceState = {stories: [], status: 'loading', lastSuccessAt: null, attemptedAt: now, error: null};
       const retainedEdition = readPublishedEditionCache();
+      if (retainedEdition) publishedEditionTime = Date.parse(retainedEdition.generatedAt);
       const sources: Record<string, SourceState> = retainedEdition
         ? {...Object.fromEntries(publisherSources.map(source => [source.id, {...initialSource, status: 'failure' as const}])), ...retainedEdition.sources}
         : reader ? reader.cachedAtomstrSources(mirrorSources) : Object.fromEntries(publisherSources.map(source => [source.id, {...initialSource}]));
@@ -1251,13 +1265,7 @@ async function loadLocalized() {
             (embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt))) sources[source.id] = embedded;
         }
       } else {
-        const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
-        for (const [id, cached] of Object.entries(sources)) {
-          const entry = embeddedAtomstr[id];
-          if (!entry?.lastSuccessAt || entry.lastSuccessAt <= (cached.lastSuccessAt ?? '')) continue;
-          const stories = entry.stories.filter(story => Date.parse(story.publishedAt ?? '') >= cutoff);
-          if (stories.length) sources[id] = {...cached, stories, lastSuccessAt: entry.lastSuccessAt};
-        }
+        includeEmbeddedHeadlines(sources);
       }
       const retainedAt = retainedEdition?.generatedAt ?? (newestSourceSuccessAt(sources) ? new Date(newestSourceSuccessAt(sources)).toISOString() : new Date(0).toISOString());
       const cachedStringer = publishedReader ? readPublishedSnapshotCache()?.sources.stringer : undefined;

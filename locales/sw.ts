@@ -1,4 +1,8 @@
 const swahili: Readonly<Record<string, string>> = {
+  "Close": "Funga",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "Wakfu wa Stringer unatambua na kusaidia wanahabari jasiri.",
+  "A reporter is killed every three days.": "Mwandishi wa habari huuawa kila baada ya siku tatu.",
+  "Get involved and support them.": "Shiriki na uwaunge mkono.",
   'Preview · {date}': 'Onyesho la kukagua · {date}',
   'Headlines from publishers in this language.': 'Vichwa vya habari kutoka kwa vyombo vya habari vya Kiswahili.',
   'Close menu': 'Funga menyu', 'Open menu': 'Fungua menyu', 'Sources': 'Vyanzo',

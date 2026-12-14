@@ -151,7 +151,8 @@ test('Portuguese source search, persistence and enable-all remain usable with ca
   const {page, errors} = await setup(t, locale, {saved: JSON.stringify([second.id, 'unknown-source']), mirrorCache: {[first.id]: entry([story()], 'failure')}});
   await page.waitForFunction(() => window.finishMirrors);
   assert.equal(await page.locator('#world-news h3').first().textContent(), 'Original publisher headline');
-  await page.locator('#source-picker > summary').click();
+  await page.locator('#relay-status').click();
+  await page.locator('#feed-status-dialog #source-picker > summary').click();
   assert.equal(await page.locator(`#source-options input[value="${second.id}"]`).isChecked(), false);
   await page.locator('#source-search').fill('nonexistent publisher');
   assert.equal(await page.locator('#no-matching-sources').isVisible(), true);
@@ -163,7 +164,9 @@ test('Portuguese source search, persistence and enable-all remain usable with ca
   await ready(page);
   await page.evaluate(() => {for (const input of document.querySelectorAll<HTMLInputElement>('#source-options input:checked')) input.click();});
   assert.equal(await page.locator('#world-news .empty').textContent(), tr('No sources selected.'));
+  await page.keyboard.press('Escape');
   await page.locator('.enable-all-empty').click();
+  await page.locator('#relay-status').click();
   assert.equal(await page.locator('#source-options input:checked').count(), EDITION_SOURCES[locale]!.length);
   assert.equal(await page.locator('#enable-all-sources').isDisabled(), true);
   await page.locator(`#source-options input[value="${first.id}"]`).uncheck();
@@ -204,7 +207,8 @@ test('localized initial outages, denied preferences and import initialization fa
   await finish(page, locale, Object.fromEntries(EDITION_SOURCES.es!.map(source => [source.id, entry([], 'failure')])));
   await ready(page);
   assert.equal(await page.locator('#refresh-status').textContent(), tr('The news collection is unavailable. We’ll retry automatically.'));
-  await page.locator('#source-picker > summary').click();
+  await page.locator('#relay-status').click();
+  await page.locator('#feed-status-dialog #source-picker > summary').click();
   await page.locator('#source-options input').first().uncheck();
   await page.locator('#enable-all-sources').click();
   assert.equal(await page.locator('#world-news article').count(), 0);
@@ -276,6 +280,44 @@ test('published editions report an expired headline collection', async t => {
   await ready(page);
   assert.equal(await page.locator('#world-news article').count(), 0);
   assert.equal(await page.evaluate(() => window.mirrorCalls), undefined);
+});
+
+test('a newer Spanish HTML preview supplements the full edition and desktop readers can expand every headline', async t => {
+  const sources = EDITION_SOURCES.es!.slice(0, 2);
+  const recent = '2026-10-19T13:00:00.000Z';
+  const headlines = (id: string, count: number) => Array.from({length: count}, (_, i) =>
+    ({...story(`${id} ${i}`), url: `https://publisher.example/${id}/${i}`}));
+  const full = Object.fromEntries(sources.map(({id}, i) => [id, entry(headlines(id, i ? 30 : 25))]));
+  const fallback = Object.fromEntries(sources.map(({id}) => [id, {
+    lastSuccessAt: recent, stories: [...headlines(id, 7), {...story(`${id} recent`), publishedAt: recent, url: `https://publisher.example/${id}/recent`}],
+  }]));
+  const cached = collection();
+  for (const source of Object.values(cached.sources)) source.lastSuccessAt = at;
+  cached.sources.stringer = entry([{...story('Stringer reporting'), credits: 'Reporter', summary: 'Reporting', atomstr: false}]);
+  const {page, errors, failStatic} = await setup(t, 'es', {
+    published: true, expired: true, clockTime: recent, fallback, mirrorCache: full, publishedSnapshotCache: cached,
+  });
+  await ready(page);
+  assert.equal(await page.locator('#world-news article').count(), 57);
+  assert.equal(await page.locator('#world-news article:visible').count(), 5);
+  await page.setViewportSize({width: 1280, height: 900});
+  const more = page.locator('#world-more');
+  await page.waitForFunction(() => document.querySelectorAll('#world-news article:not([hidden])').length < 5);
+  assert.equal(await more.textContent(), 'Mostrar más titulares');
+  await more.click();
+  assert.equal(await page.locator('#world-news article:visible').count(), 57);
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  await more.click();
+  assert.equal(await more.getAttribute('aria-expanded'), 'false');
+  await page.locator('#relay-status').click();
+  await page.locator('#feed-status-dialog #source-picker > summary').click();
+  await page.locator(`#source-options input[value="${sources[0]!.id}"]`).uncheck();
+  assert.equal(await page.locator('#world-news article').count(), 31);
+  failStatic();
+  await page.reload();
+  await ready(page);
+  assert.equal(await page.locator('#world-news article').count(), 31);
+  assert.deepEqual(errors, []);
 });
 
 test('published localized editions restore valid edition and Stringer caches during an outage', async t => {
