@@ -9,7 +9,7 @@ import { EDITIONS } from '../../reader-locales.ts';
 import { collect, fetchText } from '../../scripts/collect.ts';
 import { embedAtomstrHeadlines } from '../../scripts/collect-atomstr.ts';
 import { embedSwahiliHeadlines } from '../../scripts/collect-swahili.ts';
-import { directSnapshot, finalizePublicFeeds, localizedCycle, publishThumbnails, shouldPublishEdition } from './publication.ts';
+import { directSnapshot, finalizePublicFeeds, localizedCycle, publishThumbnails, readPublicThumbnail, shouldPublishEdition } from './publication.ts';
 import { publishHeadlineThumbnails } from '../../scripts/headline-thumbnails.ts';
 import { overlayFeed } from '../../scripts/overlay-feed.ts';
 import { publicFetch } from '../../scripts/public-fetch.ts';
@@ -89,7 +89,7 @@ async function publishRelease({site, paths, live}: Awaited<ReturnType<typeof col
     }
   }
   await publishThumbnails(thumbnailCache, endpoint, images, async image => {
-    await upload(image, new Uint8Array(await readFile(join(site, image))));
+    await upload(image, await readPublicThumbnail(site, image));
   });
   let published = 0;
   for (const {path, data} of feeds) {

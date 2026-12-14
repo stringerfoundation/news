@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+# The public oGol article 1286947 about Bodø/Glimt matches the GitLab token
+# prefix in generated Portuguese feeds. Limit the exception to that exact match.
+[[allowlists]]
+description = "oGol article 1286947 URL slug in published Portuguese editions"
+targetRules = ["gitlab-incoming-mail-token"]
+condition = "AND"
+paths = ['''^site/(pr-preview/[0-9]+/)?(br|pt)/(index\.html|headlines\.json)$''']
+regexTarget = "secret"
+regexes = ['''^glimt[-]conquista-a-primeira-dobr$''']
