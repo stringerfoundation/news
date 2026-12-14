@@ -1,12 +1,38 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { mkdir, symlink, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { finalizePublicFeeds, localizedCycle, publishThumbnails, shouldPublishEdition } from '../deploy/linux-feed/publication.ts';
+import { finalizePublicFeeds, localizedCycle, publishThumbnails, readPublicThumbnail, shouldPublishEdition } from '../deploy/linux-feed/publication.ts';
 import { sourcesForLocale } from '../edition-sources.ts';
 import { validateSnapshot } from '../news-model.ts';
 import { EDITIONS } from '../reader-locales.ts';
+
+test('publisher sends only bounded WebP thumbnails matching the public digest', async t => {
+  const site = await mkdtemp(join(tmpdir(), 'thumbnail-check-'));
+  t.after(() => rm(site, {recursive: true, force: true}));
+  await mkdir(join(site, 'assets/headline-thumbnails'), {recursive: true});
+  const image = sharp({create: {width: 2, height: 2, channels: 3, background: 'white'}});
+  const webp = await image.webp().toBuffer();
+  const stage = async (data: Buffer) => {
+    const path = `assets/headline-thumbnails/${createHash('sha256').update(data).digest('hex')}.webp`;
+    await writeFile(join(site, path), data);
+    return path;
+  };
+  const path = await stage(webp);
+  assert.deepEqual(await readPublicThumbnail(site, path), new Uint8Array(webp));
+  await assert.rejects(readPublicThumbnail(site, '../private'), /path/);
+  await assert.rejects(readPublicThumbnail(site, await stage(Buffer.alloc(131073))), /size/);
+  await assert.rejects(readPublicThumbnail(site, await stage(await image.png().toBuffer())), /format/);
+  await writeFile(join(site, path), 'changed');
+  await assert.rejects(readPublicThumbnail(site, path), /digest/);
+  await rm(join(site, path));
+  await writeFile(join(site, 'other'), webp);
+  await symlink(join(site, 'other'), join(site, path));
+  await assert.rejects(readPublicThumbnail(site, path), {code: 'ELOOP'});
+});
 
 test('thumbnail uploads are reused across publisher runs and refreshed before KV expiry', async t => {
   const cache = await mkdtemp(join(tmpdir(), 'public-feed-thumbnails-'));
