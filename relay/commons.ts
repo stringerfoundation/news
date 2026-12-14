@@ -42,7 +42,7 @@ export function commonsSubject(title: string): string {
 }
 interface ImagePage { index?: number; title?: string; imageinfo?: { mime?: string; thumburl?: string; url?: string; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }[] }
 interface CommonsResponse { error?: unknown; query?: { pages?: ImagePage[] } }
-interface WikipediaPage { title?: string; pageimage?: string; images?: { title?: string }[] }
+interface WikipediaPage { title: string; pageimage?: string; images?: { title?: string }[] }
 
 function namedSubjects(headline: string): string[] {
   const namePattern = /(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}'’.-]+(?:\s+(?:(?:de|del|des|du|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]+)*/gu;
@@ -74,13 +74,13 @@ async function wikipediaPages(wiki: URL, params: Record<string, string>, request
     prop: 'pageimages|images', piprop: 'name', pilicense: 'free', imlimit: '100', ...params }).toString();
   const response = await request(wiki, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(timeout) });
   if (!response.ok) return [];
-  const data = await response.json() as { query?: { pages?: WikipediaPage[] } };
-  return data.query?.pages ?? [];
+  const data = await response.json() as { query?: { pages?: Partial<WikipediaPage>[] } };
+  return (data.query?.pages ?? []).filter((page): page is WikipediaPage => typeof page.title === 'string' && page.title.length > 0);
 }
 
-function representativeFiles(pages: WikipediaPage[], query: string): string[] {
+function representativeFiles(pages: WikipediaPage[]): string[] {
   return [...new Set(pages.flatMap(page => {
-    const subject = page.title?.toLowerCase() || query.toLowerCase();
+    const subject = page.title.toLowerCase();
     const maps = (page.images || []).map(image => image.title || '').filter(title =>
       title.toLowerCase().includes(subject) && /map|orthographic|location/i.test(title));
     return [...(page.pageimage ? [`File:${page.pageimage}`] : []), ...maps];
@@ -97,14 +97,14 @@ async function representativeImages(query: string, request: typeof fetch, langua
     if (subjects.length) {
       const pages = await wikipediaPages(wiki, { titles: subjects.join('|'), redirects: '1' }, request, 2500).catch(() => []);
       // Wikipedia can return titles out of order. Prefer the names as ranked in the headline.
-      const ordered = subjects.flatMap(subject => pages.filter(page => page.title?.toLowerCase() === subject.toLowerCase()));
-      titles = representativeFiles(ordered, query);
+      const ordered = subjects.flatMap(subject => pages.filter(page => page.title.toLowerCase() === subject.toLowerCase()));
+      titles = representativeFiles(ordered);
     }
     if (!titles.length) {
       const pages = await wikipediaPages(wiki, { generator: 'search', gsrnamespace: '0', gsrsearch: query, gsrlimit: '5' }, request);
-      const matches = localized ? pages.filter(page => headlineMentionsSubject(query, page.title ?? ''))
-        : pages.filter(page => pageTitleMatchesSubject(query, page.title ?? ''));
-      titles = representativeFiles(matches, query);
+      const matches = localized ? pages.filter(page => headlineMentionsSubject(query, page.title))
+        : pages.filter(page => pageTitleMatchesSubject(query, page.title));
+      titles = representativeFiles(matches);
     }
     if (!titles.length) return [];
     const commons = new URL('https://commons.wikimedia.org/w/api.php');
