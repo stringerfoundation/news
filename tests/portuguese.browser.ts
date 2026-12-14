@@ -30,7 +30,7 @@ baseline.sources.stringer = {stories: [{title: 'Original Stringer reporting', cr
   publishedAt: time, image: {url: 'https://images.example.org/stringer.png', alt: 'Stringer photo', credit: 'Stringer'}}],
   attemptedAt: time, lastSuccessAt: time, status: 'success', error: null};
 
-test('production app renders accessible country flags in both Portuguese editions', async () => {
+test('production app renders plain publisher names in both Portuguese editions', async () => {
   const app = await readerSource('app.js');
   const sources = Object.fromEntries(PORTUGUESE_SOURCES.map(source => [source.id, {
     stories: headlines.has(source.id) ? [{title: headlines.get(source.id), url: 'https://news.example.org/' + source.id, publishedAt: time}] : [],
@@ -62,8 +62,7 @@ test('production app renders accessible country flags in both Portuguese edition
       });
       await page.goto(`https://edition.test/${edition}/`);
       await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
-      assert.deepEqual(await page.locator('#world-news .source-flag[role="img"][aria-label="Brasil"]').allTextContents(), ['🇧🇷', '🇧🇷']);
-      assert.equal(await page.locator('#world-news .source-flag[role="img"][aria-label="Portugal"]').textContent(), '🇵🇹');
+      assert.deepEqual((await page.locator('#world-news .source').allTextContents()).sort(), ['CNN Brasil', 'Observador', 'Pesquisa FAPESP']);
       assert.equal(await page.locator('#stringer-news .source-flag').count(), 0);
       await page.close();
     }
@@ -117,8 +116,7 @@ test('Portuguese editions share all sources and preferences, localize only UI, r
       assert.equal(await page.locator('#world-title').textContent(), 'Notícias em português');
       assert.equal(await page.locator('#global-newswire article').count(), 3);
       assert.equal(await page.locator('#world-status details').count(), 0, 'An empty relay response does not show an outage');
-      assert.equal(await page.locator('#world-news .source-flag[aria-label="Brasil"]').count(), 2);
-      assert.equal(await page.locator('#world-news .source-flag[aria-label="Portugal"]').textContent(), '🇵🇹');
+      assert.deepEqual((await page.locator('#world-news .source').allTextContents()).sort(), ['CNN Brasil', 'Observador', 'Pesquisa FAPESP']);
       assert.equal(await page.locator('.site-footer #source-picker').count(), 1);
       assert.equal(await page.locator('.site-footer .source-provenance').count(), 1);
       assert.ok((await page.locator('#global-newswire h3').allTextContents()).includes(headlines.get('pt-cnnbrasil')!));
@@ -142,8 +140,7 @@ test('Portuguese editions share all sources and preferences, localize only UI, r
       await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
       assert.equal(await page.locator('html').getAttribute('lang'), 'pt-PT');
       assert.equal(await page.locator('#global-newswire article').count(), 2);
-      assert.equal(await page.locator('#world-news .source-flag[aria-label="Brasil"]').textContent(), '🇧🇷');
-      assert.equal(await page.locator('#world-news .source-flag[aria-label="Portugal"]').textContent(), '🇵🇹');
+      assert.deepEqual((await page.locator('#world-news .source').allTextContents()).sort(), ['Observador', 'Pesquisa FAPESP']);
       assert.equal(await page.locator('.source-help').textContent(), 'As suas escolhas ficam guardadas neste navegador.');
       assert.match((await page.locator('#source-count').textContent())!, /97 de 98 ativas/);
       unavailable = true;

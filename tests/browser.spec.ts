@@ -760,17 +760,15 @@ test('Stringer logo is visible, loaded, correctly sized, and linked on desktop a
     await page.close();
   }
 });
-test('Portuguese flags stay together with separate accessible edition links', async () => {
+test('Portuguese edition links show separate text labels on mobile', async () => {
   const page = await pageAt('/', 375);
   const brazil = page.getByRole('link', { name: 'Português (Brasil)', exact: true });
   const portugal = page.getByRole('link', { name: 'Português (Portugal)', exact: true });
   assert.equal(await brazil.getAttribute('href'), './br/');
   assert.equal(await portugal.getAttribute('href'), './pt/');
-  const [first, second] = await Promise.all([brazil.boundingBox(), portugal.boundingBox()]);
-  assert.ok(first && second);
-  const gap = second.x - first.x - first.width;
-  assert.equal(first.y, second.y);
-  assert.ok(gap >= 0 && gap < 8, `Expected adjacent flags, measured ${gap}px`);
+  assert.equal(await brazil.textContent(), 'Português (Brasil)');
+  assert.equal(await portugal.textContent(), 'Português (Portugal)');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
 });
 test('favicons load as correctly sized images at the domain root and project path', async () => {
