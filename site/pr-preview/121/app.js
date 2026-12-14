@@ -1,3 +1,16 @@
+// sources/es-rss.ts
+var spanishRssPublishers = [
+  { id: "es-bbc", name: "BBC Mundo", homepage: "https://www.bbc.com/mundo/", url: "https://feeds.bbci.co.uk/mundo/rss.xml" },
+  { id: "es-dw", name: "DW Espa\xF1ol", homepage: "https://www.dw.com/es/", url: "https://rss.dw.com/rdf/rss-sp-all" },
+  { id: "es-rfi", name: "RFI Espa\xF1ol", homepage: "https://www.rfi.fr/es/", url: "https://www.rfi.fr/es/rss" }
+];
+var SPANISH_CONTENT_PERMISSIONS = Object.freeze(Object.fromEntries(
+  spanishRssPublishers.map((source) => [source.id, Object.freeze({ text: true, summaries: false, images: false })])
+));
+function rssPublishersForLocale(locale2) {
+  return locale2 === "es" ? spanishRssPublishers : [];
+}
+
 // response.ts
 var MAX_RESPONSE_BYTES = 5e6;
 async function readResponseText(response, limit = MAX_RESPONSE_BYTES) {
@@ -247,7 +260,7 @@ var spanish = {
   "Read {title} at the original source": "Leer {title} en la fuente original",
   "Atomstr mirror timestamp ({zone})": "Fecha y hora del espejo de Atomstr ({zone})",
   "via {network} / Atomstr": "v\xEDa {network} / Atomstr",
-  "Atomstr mirrors; these are not official publisher Nostr accounts.": "Espejos de Atomstr; no son cuentas oficiales de Nostr de los editores.",
+  "Atomstr mirrors; these are not official publisher Nostr accounts.": "BBC Mundo, DW Espa\xF1ol y RFI Espa\xF1ol ofrecen canales RSS oficiales. Las dem\xE1s fuentes llegan a trav\xE9s de Atomstr, no de cuentas oficiales de los medios en Nostr.",
   "Image credits": "Cr\xE9ditos de la imagen",
   "Image unavailable": "Imagen no disponible",
   "Automatically suggested image": "Imagen sugerida autom\xE1ticamente",
@@ -1233,9 +1246,10 @@ var sw_default = swahili;
 
 // reader-locales.ts
 var portuguese = {
+  "Close": "Fechar",
   "The Stringer Foundation recognizes and supports courageous journalists.": "A Funda\xE7\xE3o Stringer reconhece e apoia jornalistas corajosos.",
-  "A reporter is killed every three days.": "Um jornalista \xE9 morto a cada tr\xEAs dias.",
-  "Get involved and support them.": "Participe e apoie esses profissionais.",
+  "A reporter is killed every three days.": "A cada tr\xEAs dias, um jornalista \xE9 assassinado.",
+  "Get involved and support them.": "Participe e apoie estes profissionais.",
   "Your support matters": "O seu apoio \xE9 importante",
   "Join our mailing list": "Assine a nossa lista de e-mails",
   "Sign up": "Inscrever-se",
@@ -1246,7 +1260,6 @@ var portuguese = {
   "Democracy Now! \xB7 World\u2019s Deadliest Wars Go Unreported": "Democracy Now! \xB7 As guerras mais mort\xEDferas do mundo ficam sem cobertura",
   "The New York Times \xB7 We\u2019re Missing the Story": "The New York Times \xB7 A not\xEDcia est\xE1 nos escapando",
   "GitHub repository": "Reposit\xF3rio no GitHub",
-  "Close": "Fechar",
   "Credits": "Cr\xE9ditos",
   "Illustrative image": "Imagem ilustrativa",
   "Full attribution": "Atribui\xE7\xE3o completa",
@@ -1376,6 +1389,7 @@ var portuguese = {
   "Preview images, including social media cards, belong to their rights holders. No endorsement or reuse rights implied. Rights or removal:": "As imagens de pr\xE9via, incluindo cart\xF5es de redes sociais, pertencem aos respectivos titulares. A exibi\xE7\xE3o n\xE3o implica endosso nem direitos de reutiliza\xE7\xE3o. Direitos ou remo\xE7\xE3o:"
 };
 var portugal = {
+  "Get involved and support them.": "Participe e apoie-os.",
   "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "A The Stringer Foundation \xE9 uma organiza\xE7\xE3o sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos rep\xF3rteres estabilidade, visibilidade e seguran\xE7a essenciais. Os Pr\xE9mios Stringer aspiram a ser o principal pr\xE9mio mundial para jornalistas. EIN: 33-4278131",
   "Loading \xB7 {seconds} s elapsed": "A carregar \xB7 {seconds} s decorridos",
   "loading \xB7 {seconds} s elapsed \xB7 {received}/{total} stories": "a carregar \xB7 {seconds} s decorridos \xB7 {received}/{total} not\xEDcias",
@@ -1420,9 +1434,9 @@ var EDITIONS = [
 var dictionaries = { fr: fr_default, es: es_default, ar: ar_default, zh: zh_default, ru: ru_default, nl: nl_default, de: de_default, sw: sw_default };
 function localeForLanguage(language) {
   const normalized = language.toLowerCase();
-  if (normalized === "pt-pt") return "pt-PT";
+  if (normalized === "pt-br") return "pt-BR";
   const base = normalized.split("-")[0];
-  if (base === "pt") return "pt-BR";
+  if (base === "pt") return "pt-PT";
   return EDITIONS.find((edition) => edition.locale === base)?.locale ?? "en-US";
 }
 function translator(language) {
@@ -1622,6 +1636,50 @@ var es_default2 = [
       {
         "url": "https://www.ole.com.ar/rss/ultimas-noticias/",
         "pubkey": "fb61df746733b2df8dd2177b6b1e046cac6f39a372b45e5cc8019d5a6d2ff096"
+      }
+    ]
+  },
+  {
+    "id": "es-la-esperanza",
+    "name": "La Esperanza",
+    "homepage": "https://periodicolaesperanza.com",
+    "feeds": [
+      {
+        "url": "https://periodicolaesperanza.com/feed/",
+        "pubkey": "d3b381b00ea1c0d6f5b0ef8543bcdc7438c739a3213935b49ed67b348da658ba"
+      }
+    ]
+  },
+  {
+    "id": "es-acn-mexico",
+    "name": "Agencia Cat\xF3lica de Noticias",
+    "homepage": "https://acnmex.com",
+    "feeds": [
+      {
+        "url": "https://acnmex.com/feed/",
+        "pubkey": "8e3a0469035221585c045619a4207fdb6a257e6ecf22ed1aa09d29b97b0a2c96"
+      }
+    ]
+  },
+  {
+    "id": "es-corta",
+    "name": "CORTA",
+    "homepage": "https://corta.com",
+    "feeds": [
+      {
+        "url": "https://corta.com/feed/",
+        "pubkey": "adb09d4a7818172e7d5810d52547f6e0d677996ff28b58043ac16ba90ff1527f"
+      }
+    ]
+  },
+  {
+    "id": "es-bolavip-argentina",
+    "name": "Bolavip Argentina \u2014 deportes",
+    "homepage": "https://bolavip.com/ar",
+    "feeds": [
+      {
+        "url": "https://bolavip.com/ar/rss/feed",
+        "pubkey": "efcd3ad6a4a1a53d66c7ebb8211dc3655ea045a80e43b88f719042a81a31991a"
       }
     ]
   }
@@ -1864,7 +1922,7 @@ function sourcesForLocale(language) {
 }
 
 // published-feed.ts
-import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=a26ad086b79617aa";
+import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=7f66eafeaf0f8a37";
 
 // swahili-publishers.ts
 var collectedSwahiliPublishers = [
@@ -1883,7 +1941,7 @@ function validateEditionFeed(input, locale2) {
   const feed = input;
   if (!feed || typeof feed.generatedAt !== "string" || !Number.isFinite(Date.parse(feed.generatedAt)) || !feed.sources || typeof feed.sources !== "object" || Array.isArray(feed.sources))
     throw new Error("Invalid edition collection");
-  const allowed = new Set(locale2 === "sw" ? ["dw", ...collectedSwahiliPublishers.map((s) => s.id)] : sourcesForLocale(locale2).map((s) => s.id));
+  const allowed = new Set(locale2 === "sw" ? ["dw", ...collectedSwahiliPublishers.map((s) => s.id)] : [...sourcesForLocale(locale2), ...rssPublishersForLocale(locale2)].map((s) => s.id));
   for (const [id, entry] of Object.entries(feed.sources)) {
     if (!allowed.has(id) || !entry || !["success", "failure", "paused"].includes(entry.status) || !Number.isFinite(Date.parse(entry.attemptedAt)) || !Array.isArray(entry.stories) || entry.lastSuccessAt !== null && !Number.isFinite(Date.parse(entry.lastSuccessAt)) || entry.status === "success" && !entry.lastSuccessAt || entry.stories.length && !entry.lastSuccessAt)
       throw new Error("Invalid edition source");
@@ -2027,11 +2085,11 @@ async function wikipediaPages(wiki, params, request, timeout = 8e3) {
   const response = await request(wiki, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) });
   if (!response.ok) return [];
   const data = await response.json();
-  return data.query?.pages ?? [];
+  return (data.query?.pages ?? []).filter((page) => typeof page.title === "string" && page.title.length > 0);
 }
-function representativeFiles(pages, query) {
+function representativeFiles(pages) {
   return [...new Set(pages.flatMap((page) => {
-    const subject = page.title?.toLowerCase() || query.toLowerCase();
+    const subject = page.title.toLowerCase();
     const maps = (page.images || []).map((image) => image.title || "").filter((title) => title.toLowerCase().includes(subject) && /map|orthographic|location/i.test(title));
     return [...page.pageimage ? [`File:${page.pageimage}`] : [], ...maps];
   }))].slice(0, 4);
@@ -2045,13 +2103,13 @@ async function representativeImages(query, request, language) {
     let titles = [];
     if (subjects.length) {
       const pages = await wikipediaPages(wiki, { titles: subjects.join("|"), redirects: "1" }, request, 2500).catch(() => []);
-      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title?.toLowerCase() === subject.toLowerCase()));
-      titles = representativeFiles(ordered, query);
+      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title.toLowerCase() === subject.toLowerCase()));
+      titles = representativeFiles(ordered);
     }
     if (!titles.length) {
       const pages = await wikipediaPages(wiki, { generator: "search", gsrnamespace: "0", gsrsearch: query, gsrlimit: "5" }, request);
-      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title ?? "")) : pages.filter((page) => pageTitleMatchesSubject(query, page.title ?? ""));
-      titles = representativeFiles(matches, query);
+      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title)) : pages.filter((page) => pageTitleMatchesSubject(query, page.title));
+      titles = representativeFiles(matches);
     }
     if (!titles.length) return [];
     const commons = new URL("https://commons.wikimedia.org/w/api.php");
@@ -2389,7 +2447,7 @@ async function refreshSwahiliSource(previous) {
 }
 
 // english-atomstr.ts
-import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=a26ad086b79617aa";
+import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=7f66eafeaf0f8a37";
 var ENGLISH_ATOMSTR_SOURCES = [
   { id: "aljazeera", name: "Al Jazeera", feeds: [{
     url: "https://www.aljazeera.com/xml/rss/all.xml",
@@ -2439,9 +2497,9 @@ function withEnglishAtomstrFallback(displayed, live, embedded, now = Date.now())
 }
 
 // app.ts
-import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, LOCALIZED_SNAPSHOT_MAX_AGE_MS as LOCALIZED_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=a26ad086b79617aa";
-import relayConfig from "./relay-config.js?v=a26ad086b79617aa";
-import { STRINGER_MEDIA } from "./stringer-media.js?v=a26ad086b79617aa";
+import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, LOCALIZED_SNAPSHOT_MAX_AGE_MS as LOCALIZED_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=7f66eafeaf0f8a37";
+import relayConfig from "./relay-config.js?v=7f66eafeaf0f8a37";
+import { STRINGER_MEDIA } from "./stringer-media.js?v=7f66eafeaf0f8a37";
 
 // public-assets.ts
 var PUBLIC_MODULES = ["app", "news-model", "relay-config", "stringer-media", "response", "publications"];
@@ -2505,7 +2563,7 @@ document.addEventListener("keydown", (event) => {
 });
 matchMedia("(max-width: 920px)").addEventListener("change", () => setHeaderMenu(false));
 var feedback = requiredElement("#refresh-status");
-var publisherSources = swahiliEdition ? [swahiliPublisher, ...collectedSwahiliPublishers] : localizedEdition ? mirrorSources : SOURCES2.filter((source) => source.id !== "stringer");
+var publisherSources = swahiliEdition ? [swahiliPublisher, ...collectedSwahiliPublishers] : localizedEdition ? [...mirrorSources, ...relayConfig.publishedReader ? rssPublishersForLocale(locale) : []] : SOURCES2.filter((source) => source.id !== "stringer");
 var sourcePreferenceKey = `stringer-disabled-sources-${locale.startsWith("pt-") ? "pt" : locale}-v1`;
 var disabledSources = /* @__PURE__ */ new Set();
 try {
@@ -2566,6 +2624,7 @@ if (sourceSearch) {
 var feedRoot = document.querySelector("script[data-feed-root]")?.dataset.feedRoot || import.meta.url;
 var interval = 5 * 60 * 1e3;
 var snapshot = null;
+var publishedEditionTime = 0;
 var publishedEditionCacheKey = `stringer:published-edition:${locale}:v1`;
 var publishedSnapshotCacheKey = "stringer:published-snapshot:v1";
 function readPublishedSnapshotCache() {
@@ -2787,7 +2846,7 @@ async function connectNostr() {
       })
     ]).finally(() => clearTimeout(timer));
     if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("The signer returned an invalid account.");
-    const identity = await import("./relay-reader.js?v=a26ad086b79617aa");
+    const identity = await import("./relay-reader.js?v=7f66eafeaf0f8a37");
     if (revision !== accountRevision || window.nostr !== signer) return;
     voter = key;
     accountNpub = identity.npubEncode(key);
@@ -3522,8 +3581,10 @@ function updateStoryVisibility() {
   if (!mobileLayout.matches && stringerList.querySelector("article")) {
     const bottom = stringerList.getBoundingClientRect().bottom;
     let reachedEnd = false;
-    for (const card of requiredElement("#world-news").querySelectorAll("article")) {
-      card.hidden = reachedEnd;
+    const world = sections[0];
+    for (const card of world.list.querySelectorAll("article")) {
+      if (reachedEnd && localizedEdition) world.button.hidden = false;
+      card.hidden = reachedEnd && !(localizedEdition && world.expanded);
       if (!reachedEnd && card.getBoundingClientRect().bottom >= bottom) reachedEnd = true;
     }
   }
@@ -3583,17 +3644,10 @@ function renderStatuses() {
       }
       if (entry.status === "failure" && !(loading && entry.unavailable)) {
         const hasStories = displayed[source.id].stories.length || entry.stories.length || source.id === "stringer" && showingEmbeddedStringer;
-        target.append(element("p", t("{source}: refresh unavailable.{retained}", { source: source.name, retained: t(hasStories ? " Showing previously collected stories." : " No stories available.") }), "warning"));
+        const warning = t("{source}: refresh unavailable.{retained}", { source: source.name, retained: t(hasStories ? " Showing previously collected stories." : " No stories available.") });
+        if (localizedEdition && group === "world") notes.push(warning);
+        else target.append(element("p", warning, "warning"));
       }
-    }
-  }
-  if (localizedEdition) {
-    const target = requiredElement("#world-status");
-    const warnings = [...target.children];
-    if (warnings.length) {
-      const details = element("details");
-      details.append(element("summary", t("Unavailable sources ({count})", { count: warnings.length })), ...warnings);
-      target.replaceChildren(details);
     }
   }
   for (const note of notes) relayDetails.append(element("p", note));
@@ -3639,7 +3693,7 @@ function renderWorld() {
     button.addEventListener("click", enableAllSources);
     list.append(button);
   }
-  if (worldPaused || allFailed) appendPublisherLinks(list);
+  if (!localizedEdition && worldPaused) appendPublisherLinks(list);
   renderStatuses();
   updateStoryVisibility();
   queueMicrotask(() => {
@@ -3707,7 +3761,7 @@ async function load() {
   try {
     let next;
     if (relayConfig.enabled && !publishedReader) {
-      const reader = await import("./relay-reader.js?v=a26ad086b79617aa");
+      const reader = await import("./relay-reader.js?v=7f66eafeaf0f8a37");
       ImageSessionClass = reader.ImageSession;
       searchImages2 = reader.searchImages;
       commonsSubject2 = reader.commonsSubject;
@@ -3791,6 +3845,20 @@ async function load() {
     else renderStatuses();
   }
 }
+function includeEmbeddedHeadlines(sources2) {
+  const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
+  for (const { id } of publisherSources) {
+    const cached = sources2[id];
+    const entry = embeddedAtomstr[id];
+    if (!entry?.lastSuccessAt || entry.lastSuccessAt <= (cached.lastSuccessAt ?? "")) continue;
+    const stories = entry.stories.filter((story) => Date.parse(story.publishedAt ?? "") >= cutoff);
+    if (stories.length) sources2[id] = {
+      ...cached,
+      stories: publishedReader ? [...stories, ...cached.stories] : stories,
+      lastSuccessAt: entry.lastSuccessAt
+    };
+  }
+}
 async function refreshPublishedHeadlines() {
   try {
     const path = EDITIONS.find((edition) => edition.locale === locale).path;
@@ -3803,10 +3871,12 @@ async function refreshPublishedHeadlines() {
     const data = validateEditionFeed(JSON.parse(await readResponseText(response)), locale);
     const hasVerifiedStories = Object.values(data.sources).some((source) => source.status === "success" && source.stories.length > 0);
     if (!hasVerifiedStories) throw new Error("Published edition is empty");
-    if (Date.parse(data.generatedAt) < Date.parse(snapshot.generatedAt))
+    const generated = Date.parse(data.generatedAt);
+    if (generated < publishedEditionTime)
       throw new Error("Published edition is older than the retained edition");
-    const newerEdition = Date.parse(data.generatedAt) > Date.parse(snapshot.generatedAt);
-    if (newerEdition) snapshot.generatedAt = data.generatedAt;
+    const newerEdition = generated > publishedEditionTime;
+    publishedEditionTime = generated;
+    snapshot.generatedAt = data.generatedAt;
     publishedThumbnails = readPublishedThumbnails(data.thumbnails);
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -3816,6 +3886,7 @@ async function refreshPublishedHeadlines() {
       snapshot.sources[id] = next && (next.status === "success" || next.stories.length) ? next : { ...previous, status: "failure" };
     }
     if (newerEdition) savePublishedEditionCache(data);
+    if (!swahiliEdition) includeEmbeddedHeadlines(snapshot.sources);
   } catch {
     localizedThumbnailResponseReceived = true;
     loadSuggestions();
@@ -3834,11 +3905,12 @@ async function loadLocalized() {
   document.querySelectorAll(".story-list").forEach((list) => list.setAttribute("aria-busy", "true"));
   let redraw;
   try {
-    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=a26ad086b79617aa");
+    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=7f66eafeaf0f8a37");
     if (!snapshot) {
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const initialSource = { stories: [], status: "loading", lastSuccessAt: null, attemptedAt: now, error: null };
       const retainedEdition = readPublishedEditionCache();
+      if (retainedEdition) publishedEditionTime = Date.parse(retainedEdition.generatedAt);
       const sources2 = retainedEdition ? { ...Object.fromEntries(publisherSources.map((source) => [source.id, { ...initialSource, status: "failure" }])), ...retainedEdition.sources } : reader ? reader.cachedAtomstrSources(mirrorSources) : Object.fromEntries(publisherSources.map((source) => [source.id, { ...initialSource }]));
       for (const source of Object.values(sources2)) if (!retainedEdition) source.status = "loading";
       if (swahiliEdition) {
@@ -3850,13 +3922,7 @@ async function loadLocalized() {
           if (embedded && (!retained.lastSuccessAt || embedded.lastSuccessAt && embedded.lastSuccessAt > retained.lastSuccessAt)) sources2[source.id] = embedded;
         }
       } else {
-        const cutoff = snapshotReferenceTime() - ATOMSTR_MAX_AGE_MS;
-        for (const [id, cached] of Object.entries(sources2)) {
-          const entry = embeddedAtomstr[id];
-          if (!entry?.lastSuccessAt || entry.lastSuccessAt <= (cached.lastSuccessAt ?? "")) continue;
-          const stories = entry.stories.filter((story) => Date.parse(story.publishedAt ?? "") >= cutoff);
-          if (stories.length) sources2[id] = { ...cached, stories, lastSuccessAt: entry.lastSuccessAt };
-        }
+        includeEmbeddedHeadlines(sources2);
       }
       const retainedAt = retainedEdition?.generatedAt ?? (newestSourceSuccessAt(sources2) ? new Date(newestSourceSuccessAt(sources2)).toISOString() : (/* @__PURE__ */ new Date(0)).toISOString());
       const cachedStringer = publishedReader ? readPublishedSnapshotCache()?.sources.stringer : void 0;
@@ -3886,7 +3952,7 @@ async function loadLocalized() {
         try {
           let original;
           if (relayConfig.enabled && !publishedReader) {
-            const relay = await import("./relay-reader.js?v=a26ad086b79617aa");
+            const relay = await import("./relay-reader.js?v=7f66eafeaf0f8a37");
             const cached = relay.cachedRelaySnapshot(relayConfig);
             if (cached) {
               snapshot.sources.stringer = cached.sources.stringer;
@@ -3941,7 +4007,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastAttempt >= interval) load();
 });
 if (publishedReader) searchImages2 = searchImages;
-else if (localizedEdition) void import("./relay-reader.js?v=a26ad086b79617aa").then((reader) => {
+else if (localizedEdition) void import("./relay-reader.js?v=7f66eafeaf0f8a37").then((reader) => {
   searchImages2 = reader.searchImages;
   loadSuggestions();
 }, () => suggestionQueue.clear());

@@ -8346,11 +8346,11 @@ async function wikipediaPages(wiki, params, request, timeout = 8e3) {
   const response = await request(wiki, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout) });
   if (!response.ok) return [];
   const data = await response.json();
-  return data.query?.pages ?? [];
+  return (data.query?.pages ?? []).filter((page) => typeof page.title === "string" && page.title.length > 0);
 }
-function representativeFiles(pages, query) {
+function representativeFiles(pages) {
   return [...new Set(pages.flatMap((page) => {
-    const subject = page.title?.toLowerCase() || query.toLowerCase();
+    const subject = page.title.toLowerCase();
     const maps = (page.images || []).map((image) => image.title || "").filter((title) => title.toLowerCase().includes(subject) && /map|orthographic|location/i.test(title));
     return [...page.pageimage ? [`File:${page.pageimage}`] : [], ...maps];
   }))].slice(0, 4);
@@ -8364,13 +8364,13 @@ async function representativeImages(query, request, language) {
     let titles = [];
     if (subjects.length) {
       const pages = await wikipediaPages(wiki, { titles: subjects.join("|"), redirects: "1" }, request, 2500).catch(() => []);
-      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title?.toLowerCase() === subject.toLowerCase()));
-      titles = representativeFiles(ordered, query);
+      const ordered = subjects.flatMap((subject) => pages.filter((page) => page.title.toLowerCase() === subject.toLowerCase()));
+      titles = representativeFiles(ordered);
     }
     if (!titles.length) {
       const pages = await wikipediaPages(wiki, { generator: "search", gsrnamespace: "0", gsrsearch: query, gsrlimit: "5" }, request);
-      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title ?? "")) : pages.filter((page) => pageTitleMatchesSubject(query, page.title ?? ""));
-      titles = representativeFiles(matches, query);
+      const matches = localized ? pages.filter((page) => headlineMentionsSubject(query, page.title)) : pages.filter((page) => pageTitleMatchesSubject(query, page.title));
+      titles = representativeFiles(matches);
     }
     if (!titles.length) return [];
     const commons = new URL("https://commons.wikimedia.org/w/api.php");
