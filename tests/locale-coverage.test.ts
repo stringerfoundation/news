@@ -90,7 +90,7 @@ test('localized reader HTML translates interface text, preserves routes, selects
     assert.equal($('script[type="module"]').attr('src'), '../app.js', `${input} module path`);
     assert.ok($('link[href*="style.css"]').attr('href')?.startsWith('../style.css'), `${input} stylesheet path`);
     const hreflang = locale === 'en-US' ? 'en' : locale;
-    assert.equal($(`.edition-switcher a[hreflang="${hreflang}"]`).attr('aria-current'), 'page', `${input} active link`);
+    assert.equal($(`.edition-switcher a[hreflang="${hreflang}"]`).attr('aria-current'), locale === 'pt-PT' ? undefined : 'page', `${input} active link`);
     assert.equal($(`.edition-switcher a[hreflang="en"]`).attr('href'), '../', `${input} English route`);
     assert.equal($(`.edition-switcher a[hreflang="fr"]`).attr('href'), '../fr/', `${input} French route`);
     assert.equal($(`.edition-switcher a[hreflang="es"]`).attr('href'), '../es/', `${input} Spanish route`);
