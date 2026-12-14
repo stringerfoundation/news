@@ -64,12 +64,13 @@ test('edition HTML has language metadata, relative shared assets, edition links,
 
     const nav = $('.edition-switcher');
     assert.ok(nav.length, `${edition.locale} edition switcher`);
-    const current = nav.find(`a[hreflang="${hreflang}"]`);
-    assert.equal(current.attr('aria-current'), 'page', `${edition.locale} current edition`);
-    assert.ok(`${current.text()} ${current.attr('aria-label') ?? ''}`.includes(edition.label), `${edition.locale} label`);
+    assert.equal(nav.find('[aria-current="page"]').attr('hreflang'), edition.locale === 'pt-PT' ? undefined : hreflang);
+    assert.equal(nav.find('a[hreflang^="pt"]').length, 1);
     for (const target of EDITIONS) {
+      if (target.locale === 'pt-PT') continue;
       const targetHreflang = target.locale === 'en-US' ? 'en' : target.locale;
       const link = nav.find(`a[hreflang="${targetHreflang}"]`);
+      assert.equal(link.text(), target.locale === 'pt-BR' ? 'Português' : target.label);
       const expectedHref = edition.path
         ? target.path ? `../${target.path}/` : '../'
         : target.path ? `./${target.path}/` : './';

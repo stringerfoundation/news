@@ -760,14 +760,11 @@ test('Stringer logo is visible, loaded, correctly sized, and linked on desktop a
     await page.close();
   }
 });
-test('Portuguese edition links show separate text labels on mobile', async () => {
+test('one Portuguese link opens the shared catalogue on mobile', async () => {
   const page = await pageAt('/', 375);
-  const brazil = page.getByRole('link', { name: 'Português (Brasil)', exact: true });
-  const portugal = page.getByRole('link', { name: 'Português (Portugal)', exact: true });
-  assert.equal(await brazil.getAttribute('href'), './br/');
-  assert.equal(await portugal.getAttribute('href'), './pt/');
-  assert.equal(await brazil.textContent(), 'Português (Brasil)');
-  assert.equal(await portugal.textContent(), 'Português (Portugal)');
+  const portuguese = page.getByRole('link', { name: 'Português', exact: true });
+  assert.equal(await portuguese.getAttribute('href'), './br/');
+  assert.equal(await page.locator('.edition-switcher [hreflang^="pt"]').count(), 1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
 });

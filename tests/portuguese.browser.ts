@@ -129,7 +129,7 @@ test('Portuguese editions share all sources and preferences, localize only UI, r
       assert.equal(await page.locator('#stringer-news h3').textContent(), 'Original Stringer reporting');
       assert.equal(await page.locator('#stringer-news img').count(), 1);
       await page.locator('#source-picker > summary').click();
-      assert.equal(await page.locator('#source-options input').count(), catalogue.length);
+      assert.equal(await page.locator('#source-options input:checked').count(), catalogue.length);
       await page.locator('#source-search').fill('fapesp');
       assert.equal(await page.locator('#source-options label:visible').count(), 1);
       await page.locator('#source-search').fill('sem-correspondencias');
@@ -138,7 +138,7 @@ test('Portuguese editions share all sources and preferences, localize only UI, r
       await page.locator('#source-options input[value="pt-cnnbrasil"]').uncheck();
       assert.equal(await page.locator('#global-newswire article').count(), 2);
       assert.equal(subscriptions, catalogue.length, 'Toggling sources does not query the relay again');
-      await page.getByRole('link', {name: 'Português (Portugal)', exact: true}).click();
+      await page.goto('https://edition.test' + prefix + 'pt/');
       await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
       assert.equal(await page.locator('html').getAttribute('lang'), 'pt-PT');
       assert.equal(await page.locator('#global-newswire article').count(), 2);
