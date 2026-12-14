@@ -1,10 +1,39 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { constants } from 'node:fs';
+import { open, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import sharp from 'sharp';
+import { isHeadlineThumbnail } from '../../public-assets.ts';
 import { EDITIONS } from '../../reader-locales.ts';
 import { validateSnapshot } from '../../news-model.ts';
 import { validateEditionFeed, type EditionFeed } from '../../published-feed.ts';
 import type { Snapshot } from '../../relay/types.ts';
+
+// Check the exact bytes being sent, even when the staged image came from cache.
+export async function readPublicThumbnail(site: string, image: string) {
+  if (!isHeadlineThumbnail(image)) throw new Error('Invalid thumbnail path');
+  const file = await open(join(site, image), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || !stat.size || stat.size > 128 * 1024) throw new Error('Invalid thumbnail size');
+    const bytes = new Uint8Array(stat.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const {bytesRead} = await file.read(bytes, offset, bytes.length - offset, offset);
+      if (!bytesRead) throw new Error('Incomplete thumbnail');
+      offset += bytesRead;
+    }
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (image !== `assets/headline-thumbnails/${hash}.webp`) throw new Error('Thumbnail digest mismatch');
+    const metadata = await sharp(bytes, {limitInputPixels: 320 * 320}).metadata();
+    if (metadata.format !== 'webp' || metadata.width > 320 || metadata.height > 320)
+      throw new Error('Invalid thumbnail format or dimensions');
+    return bytes;
+  } finally {
+    await file.close();
+  }
+}
 
 const thumbnailRefreshMs = 24 * 60 * 60 * 1000;
 const englishVerificationIntervalMs = 90 * 60 * 1000;
