@@ -1,8 +1,11 @@
 import { foundationResponse } from '../../foundation/pages.ts';
 import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
 import { EDITIONS, type Locale } from '../../reader-locales.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS } from '../../news-model.ts';
+import { validateEditionFeed } from '../../published-feed.ts';
+import { readResponseText } from '../../response.ts';
 import relayConfig from '../../relay-config.ts';
-import type { HTMLRewriter as CloudflareHTMLRewriter } from '@cloudflare/workers-types';
+import type { HTMLRewriter as CloudflareHTMLRewriter, KVNamespace } from '@cloudflare/workers-types';
 
 // Keep standard Fetch API types shared with Node's tests while using Cloudflare's
 // authoritative handler types for the runtime-only HTML rewriting API.
@@ -18,10 +21,12 @@ interface Environment {
   PUBLIC_HOST: string;
   PAGES_ORIGIN: string;
   PUBLIC_INDEXING?: string;
+  NEWS_FEEDS?: Pick<KVNamespace, 'get'>;
 }
 
 type Route =
   | { kind: 'identity' }
+  | { kind: 'google-verification' }
   | { kind: 'donate'; search: string }
   | { kind: 'about'; search: string }
   | { kind: 'legacy' }
@@ -31,6 +36,7 @@ type Route =
   | { kind: 'asset'; path: string };
 
 const prefix = '/news-assets/';
+const googleVerificationFile = 'googlee49d84581c36e074.html';
 const editionPaths = new Map<string, Locale>(EDITIONS.map(({ path, locale }) => [path ? `/${path}/` : '/', locale]));
 const pathsByLocale = new Map<string, string>([...editionPaths].map(([path, locale]) => [locale, path]));
 const editionCookie = 'stringer_edition';
@@ -44,6 +50,7 @@ export function routeFor(request: Request): Route {
   if (url.pathname === '/.well-known/nostr.json' && ['GET', 'HEAD', 'OPTIONS'].includes(request.method))
     return { kind: 'identity' };
   if (!['GET', 'HEAD'].includes(request.method)) return { kind: 'legacy' };
+  if (url.pathname === '/' + googleVerificationFile) return { kind: 'google-verification' };
   if (url.pathname === '/donate' || url.pathname === '/donate/')
     return { kind: 'donate', search: url.search };
   if (url.pathname === '/who-we-are' || url.pathname === '/who-we-are/')
@@ -101,6 +108,36 @@ async function writeEdgeCache(key: Request, response: Response): Promise<void> {
   }
 }
 
+const feedLocales = new Map(EDITIONS.map(({path, locale}) => [path ? `${path}/headlines.json` : 'data/news.json', locale]));
+
+async function readPublishedFeed(path: string, storage: NonNullable<Environment['NEWS_FEEDS']>) {
+  try {
+    const body = await storage.get(path, 'stream');
+    if (!body) return null;
+    const thumbnail = isHeadlineThumbnail(path);
+    let content: BodyInit | null = body as unknown as ReadableStream;
+    let cacheControl = assetCacheControl('/' + path);
+    const locale = feedLocales.get(path);
+    if (locale) {
+      const json = await readResponseText(new Response(content));
+      const {generatedAt} = validateEditionFeed(JSON.parse(json), locale);
+      const age = Date.now() - Date.parse(generatedAt);
+      const maxAge = locale === 'en-US' ? CDN_SNAPSHOT_MAX_AGE_MS : LOCALIZED_SNAPSHOT_MAX_AGE_MS;
+      if (age < -60_000 || age >= maxAge) return null;
+      const ttl = Math.min(300, Math.floor((maxAge - age) / 1000));
+      cacheControl = `public, max-age=${Math.min(60, ttl)}, s-maxage=${ttl}`;
+      content = json;
+    }
+    return new Response(content, {headers: {
+      'cache-control': cacheControl,
+      'content-type': thumbnail ? 'image/webp' : 'application/json; charset=utf-8',
+      'x-news-feed-origin': 'kv',
+    }});
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Environment): Promise<Response> {
     const route = routeFor(request);
@@ -118,6 +155,10 @@ export default {
       });
       return new Response(request.method === 'HEAD' ? null : body, { headers });
     }
+    if (route.kind === 'google-verification')
+      return new Response(request.method === 'HEAD' ? null : `google-site-verification: ${googleVerificationFile}`, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
     if (route.kind === 'donate')
       return new Response(null, {
         status: 301,
@@ -157,6 +198,25 @@ export default {
 
     const cacheable = request.method === 'GET' && !explicitEdition;
     const cacheKey = cacheable ? edgeCacheKey(request, route, env) : null;
+    const asset = route.kind === 'asset' ? route.path.slice(1) : '';
+    const storage = env.NEWS_FEEDS && (feedLocales.has(asset) || isHeadlineThumbnail(asset)) ? env.NEWS_FEEDS : null;
+    if (storage) {
+      // KV looks up the path alone. All query variants and HEAD share the same cached GET.
+      const keyUrl = new URL(request.url);
+      keyUrl.search = '__storage=kv';
+      const storageCacheKey = new Request(keyUrl);
+      const cached = await readEdgeCache(storageCacheKey);
+      const feed = cached ?? await readPublishedFeed(asset, storage);
+      if (feed) {
+        const response = withCacheStatus(feed, cached ? 'HIT' : 'MISS');
+        if (!cached) await writeEdgeCache(storageCacheKey, response);
+        if (request.method === 'HEAD') {
+          void response.body?.cancel().catch(() => {});
+          return new Response(null, response);
+        }
+        return response;
+      }
+    }
     if (cacheKey) {
       const cached = await readEdgeCache(cacheKey);
       if (cached) return withCacheStatus(cached, 'HIT');

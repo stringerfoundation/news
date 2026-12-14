@@ -26,24 +26,31 @@ class EditionMonitorTest(unittest.TestCase):
         self.assertEqual(len(seen), 11)
         self.assertEqual(set(stamps), set(monitor.EDITION_PATHS))
         self.assertEqual(failures, [])
-        for invalid in (self.payload(stories=[]), self.payload(generated='2026-11-30T09:00:00Z'),
+        for invalid in (self.payload(stories=[]), self.payload(generated='2026-11-30T03:00:00Z'),
                         self.payload(generated='2026-11-30T12:10:00Z')):
             with self.assertRaises(ValueError):
                 monitor.inspect_asset('br/headlines.json', invalid, now)
+        older = self.payload(generated='2026-11-30T05:30:00Z')
+        monitor.inspect_asset('br/headlines.json', older, now)
+        with self.assertRaises(ValueError):
+            monitor.inspect_asset('data/news.json', older, now)
 
     def test_two_missed_hourly_updates_raise_incident_and_fresh_timestamps_recover(self):
         stamp = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
         stamps = {path: stamp for path in monitor.EDITION_PATHS}
         state = monitor.transition({}, stamps, [], '2026-11-30T12:00Z')
         self.assertEqual(state['missed_checks'], 0)
-        missed = monitor.transition(state, stamps, [], '2026-11-30T13:00Z')
+        unchanged = monitor.transition(state, stamps, [], '2026-11-30T13:00Z')
+        self.assertEqual(unchanged['missed_checks'], 0)
+        expired = ['data/news.json: generatedAt is stale']
+        missed = monitor.transition(unchanged, stamps, expired, '2026-11-30T15:00Z')
         self.assertEqual(missed['missed_checks'], 1)
         self.assertFalse(missed['incident'])
-        incident = monitor.transition(missed, stamps, [], '2026-11-30T14:00Z')
+        incident = monitor.transition(missed, stamps, expired, '2026-11-30T16:00Z')
         self.assertEqual(incident['missed_checks'], 2)
         self.assertTrue(incident['incident'])
         recovered = monitor.transition(incident, {path: stamp + timedelta(hours=1) for path in stamps}, [],
-                                       '2026-11-30T15:00Z')
+                                       '2026-11-30T17:00Z')
         self.assertEqual(recovered['missed_checks'], 0)
         self.assertFalse(recovered['incident'])
 
@@ -61,8 +68,9 @@ class EditionMonitorTest(unittest.TestCase):
         stamp = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
         stamps = {path: stamp for path in monitor.EDITION_PATHS}
         state = monitor.transition({}, stamps, [], '2026-11-30T12:00Z')
-        missed = monitor.transition(state, stamps, [], '2026-11-30T13:00Z')
-        repeated = monitor.transition(missed, stamps, [], '2026-11-30T13:00Z')
+        expired = ['data/news.json: generatedAt is stale']
+        missed = monitor.transition(state, stamps, expired, '2026-11-30T13:00Z')
+        repeated = monitor.transition(missed, stamps, expired, '2026-11-30T13:00Z')
         self.assertEqual(repeated['missed_by_asset']['data/news.json'], 1)
         older = {path: stamp - timedelta(minutes=1) for path in stamps}
         regressed = monitor.transition(missed, older, [], '2026-11-30T14:00Z')

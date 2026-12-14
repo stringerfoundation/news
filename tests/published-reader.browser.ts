@@ -32,6 +32,11 @@ test('public editions read CDN files on first load, refresh and outage without r
     let emptyHeadlineEdition = false;
     let releaseFirstHeadline!: () => void;
     const firstHeadline = new Promise<void>(resolve => { releaseFirstHeadline = resolve; });
+    let releasePreviewThumbnail!: () => void;
+    const previewThumbnail = new Promise<void>(resolve => { releasePreviewThumbnail = resolve; });
+    let releaseBrokenThumbnail!: () => void;
+    const brokenThumbnail = new Promise<void>(resolve => { releaseBrokenThumbnail = resolve; });
+    const brokenFile = 'assets/headline-thumbnails/' + 'f'.repeat(64) + '.webp';
     let firstHeadlineHeld = false;
     const publisher = path === 'sw' ? 'dw' : EDITION_SOURCES.fr![0]!.id;
     await page.routeWebSocket('**/*', socket => { sockets.push(socket.url()); socket.close(); });
@@ -60,9 +65,15 @@ test('public editions read CDN files on first load, refresh and outage without r
         const thumbnail = {file: thumbnailPath, image: photo, suggested: version === 1};
         const publicDomainThumbnail = {file: 'assets/headline-thumbnails/' + 'a'.repeat(64) + '.webp', image: publicDomainPhoto, suggested: version === 1};
         if (file === 'data/news.json') return route.fulfill({json: {
-          generatedAt: olderSnapshot ? new Date(Date.parse(editionTime) - 10_000).toISOString() : editionTime, schemaVersion: 2, sources: Object.fromEntries(SOURCES.map(source => [source.id, entry(source.id)])),
+          generatedAt: olderSnapshot ? new Date(Date.parse(editionTime) - 10_000).toISOString() : editionTime, schemaVersion: 2, sources: Object.fromEntries(SOURCES.map((source, index) => {
+            const result = entry(source.id);
+            if (!path && index === 0) result.stories.push({...result.stories[0]!, title: 'Expanded headline with a delayed missing thumbnail that wraps on mobile',
+              url: 'https://example.org/expanded', publishedAt: new Date(Date.parse(at) - 60_000).toISOString()});
+            return [source.id, result];
+          })),
           illustrations: {['c'.repeat(64)]: photo, invalid: {}},
           thumbnails: Object.fromEntries([...SOURCES.map((source, index) => [`https://example.org/${source.id}`, index === 0 ? thumbnail : index === 2 ? publicDomainThumbnail : null]),
+            ['https://example.org/expanded', {...thumbnail, file: brokenFile}],
             ['https://example.org/invalid-type', false],
             ['https://example.org/invalid-path', {file: '../outside.webp', image: photo, suggested: false}],
             ['https://example.org/invalid-credits', {file: thumbnailPath, image: {...photo, alt: ''}, suggested: false}],
@@ -89,11 +100,19 @@ test('public editions read CDN files on first load, refresh and outage without r
         return route.fulfill({contentType: 'text/html', body: html});
       }
       if (!isPublicAsset(file)) return route.abort();
+      if (file.startsWith('assets/headline-thumbnails/')) {
+        assert.equal(url.hostname, 'reader.test', file);
+        if (!path && file.endsWith('1'.padStart(64, '0') + '.webp')) await previewThumbnail;
+        if (file === brokenFile) {
+          await brokenThumbnail;
+          return route.fulfill({status: 404});
+        }
+        return route.fulfill({contentType: 'image/webp', body: webp});
+      }
       if (!path) assert.equal(url.hostname, 'static.test', file);
-      if (file.startsWith('assets/headline-thumbnails/')) return route.fulfill({contentType: 'image/webp', body: webp});
       return route.fulfill({headers: {'access-control-allow-origin': '*'}, contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'image/png', body: await readFile('_site/' + file)});
     });
-    await page.goto('https://reader.test/' + (path ? path + '/' : ''));
+    await page.goto('https://reader.test/' + (path ? path + '/' : ''), {waitUntil: 'domcontentloaded'});
     if (path === 'fr') {
       await page.locator('#world-news h3').filter({hasText: 'Embedded headline'}).waitFor();
       assert.deepEqual(externalSearches, []);
@@ -109,6 +128,21 @@ test('public editions read CDN files on first load, refresh and outage without r
       assert.equal(await page.getByText('Image suggérée automatiquement', {exact: true}).count(), 0);
     }
     if (!path) {
+      const preview = page.locator('#world-news article').filter({has: page.locator('.image-loading img[src$="1.webp"]')});
+      await preview.waitFor();
+      assert.equal((await preview.locator('.story-body').boundingBox())?.width, (await preview.boundingBox())?.width);
+      releasePreviewThumbnail();
+      await page.locator('#world-news .wire-thumbnail:not(.image-loading) img[src$="1.webp"]').waitFor();
+      await page.locator('#world-more').click();
+      const expanded = page.locator('#world-news article').filter({hasText: 'Expanded headline'});
+      const body = expanded.locator('.story-body');
+      await expanded.locator('.image-loading').waitFor();
+      const pending = await body.boundingBox();
+      assert.equal(pending?.width, (await expanded.boundingBox())?.width);
+      releaseBrokenThumbnail();
+      await expanded.locator('.image-load-failed').waitFor();
+      assert.deepEqual(await body.boundingBox(), pending);
+      await page.locator('#world-more').click();
       const img = page.locator('#world-news .wire-thumbnail img').first();
       await img.evaluate(image => (image as HTMLImageElement).decode());
       assert.equal(await img.getAttribute('alt'), 'Illustration');

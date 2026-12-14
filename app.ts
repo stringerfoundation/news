@@ -14,7 +14,7 @@ import { refreshSwahiliSource, swahiliPublisher } from './sources/sw.ts';
 import { collectedSwahiliPublishers } from './swahili-publishers.ts';
 import { ATOMSTR_MAX_AGE_MS } from './atomstr-config.ts';
 import { withEnglishAtomstrFallback, type EmbeddedAtomstr } from './english-atomstr.ts';
-import { SOURCES, CONTENT_PERMISSIONS, STALE_MS, CDN_SNAPSHOT_MAX_AGE_MS, applyContentPermissions, safeUrl, safeImageUrl, articleLink, validateSnapshot, worldStories, formatLocalDateTime, formatPublicationDate } from './news-model.js';
+import { SOURCES, CONTENT_PERMISSIONS, STALE_MS, CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS, applyContentPermissions, safeUrl, safeImageUrl, articleLink, validateSnapshot, worldStories, formatLocalDateTime, formatPublicationDate } from './news-model.js';
 import relayConfig from './relay-config.js';
 import { STRINGER_MEDIA } from './stringer-media.js';
 import { isHeadlineThumbnail } from './public-assets.js';
@@ -282,8 +282,8 @@ async function castImageVote(storyId: string, candidateId: string | null, rememb
   return published;
 }
 const imageToolbar = element('div', '', 'image-toolbar');
-const imageEditor = new URLSearchParams(location.search).get('edit-images') === '1';
-const publishedReader = relayConfig.publishedReader && (!imageEditor || localizedEdition);
+const publishedReader = relayConfig.publishedReader;
+const imageEditor = !publishedReader && new URLSearchParams(location.search).get('edit-images') === '1';
 imageToolbar.hidden = true;
 requiredElement('.footer-notes').append(imageToolbar);
 function syncImages() {
@@ -711,7 +711,7 @@ function renderStories(target: HTMLElement, stories: DisplayStory[], emptyMessag
       ? imageOptions(imageStoryId).find(image => !skippedImages.get(choiceKey(imageStoryId))?.includes(image.filePage))
       : hasPublishedThumbnail ? undefined : search?.results[0]);
     const imageData = wire ? commons : story.image;
-    const imageUrl = wire ? (publishedThumbnail ? new URL(`./${publishedThumbnail.file}`, import.meta.url).href : commons?.url) : safeImageUrl(imageData?.url) || localImage;
+    const imageUrl = wire ? (publishedThumbnail ? new URL(`./${publishedThumbnail.file}`, feedRoot).href : commons?.url) : safeImageUrl(imageData?.url) || localImage;
     const suggested = publishedThumbnail ? publishedThumbnail.suggested : !!commons && !publishedImage && commons.filePage !== selection?.winner?.filePage;
     const key = JSON.stringify([story, hasPublishedThumbnail, publishedThumbnail?.file, commons && imageCreditKey(commons), !!(imageStoryId && trusted),
       commons ? null : [search?.error, search?.searched, !!search?.results.length]]);
@@ -974,7 +974,8 @@ function renderStatuses() {
     }
   }
   const displayed = snapshot ? displayedWorldSources() : null;
-  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= CDN_SNAPSHOT_MAX_AGE_MS) {
+  const maxEditionAge = localizedEdition ? LOCALIZED_SNAPSHOT_MAX_AGE_MS : CDN_SNAPSHOT_MAX_AGE_MS;
+  if (snapshot && !loading && Date.parse(snapshot.generatedAt) > 0 && Date.now() - Date.parse(snapshot.generatedAt) >= maxEditionAge) {
     const staleNotice = t('This edition was last verified at {time}. Updates are unavailable; retrying automatically.', {
       time: formatLocalDateTime(snapshot.generatedAt, locale),
     });

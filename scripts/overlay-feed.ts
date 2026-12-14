@@ -42,7 +42,7 @@ async function updateEmbedded(site: string, edition: Edition, feed: EditionFeed)
   await writeFile(file, html.replace(script, (_, open, close) => open + JSON.stringify(data).replaceAll('<', '\\u003c') + close));
 }
 
-export async function overlayFeed(base: string, candidate: string, editions: readonly Edition[] = EDITIONS) {
+export async function overlayFeed(base: string, candidate: string, editions: readonly Edition[] = EDITIONS, collected = false) {
   const referenced = new Set<string>();
   for (const edition of editions) {
     const path = edition.path ? edition.path + '/headlines.json' : 'data/news.json';
@@ -51,12 +51,13 @@ export async function overlayFeed(base: string, candidate: string, editions: rea
       console.warn('Keeping previous edition', path, error.message);
       return null;
     });
-    if (!next?.verified) {
+    const acceptCollection = collected && next && prior && Date.parse(next.feed.generatedAt) >= Date.parse(prior.feed.generatedAt);
+    if (!next || (!next.verified && !acceptCollection)) {
       if (!prior) throw new Error('No verified edition for ' + path);
       for (const name of prior.assets.keys()) referenced.add(name);
       continue;
     }
-    const useCandidate = !prior?.verified || Date.parse(next.feed.generatedAt) > Date.parse(prior.feed.generatedAt);
+    const useCandidate = acceptCollection || !prior?.verified || Date.parse(next.feed.generatedAt) > Date.parse(prior.feed.generatedAt);
     const chosen = useCandidate ? next : prior!;
     const fallback = useCandidate ? prior : next;
     let restored = false;

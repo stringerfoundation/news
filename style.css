@@ -348,7 +348,9 @@ dialog.image-review img { width: 160px; height: 110px; aspect-ratio: auto; objec
   .desk #global-newswire .wire-thumbnail > a { grid-column: 1; grid-row: 1; }
   .desk #global-newswire .wire-thumbnail img { width: 100%; height: 48px; }
   .desk #global-newswire .wire-thumbnail > .story-placeholder { background: transparent; height: 1px; aspect-ratio: auto; }
-  .desk #global-newswire .story.with-image:has(.wire-thumbnail > .story-placeholder:only-child) .story-body { grid-column: 1 / -1; }
+  /* Only visible media or review controls need a column beside the headline. */
+  .desk #global-newswire .wire-thumbnail:not(:has(.image-controls, .image-search-status, .warning)) + .story-body { grid-column: 1 / -1; }
+  .desk #global-newswire .wire-thumbnail:not(.image-loading):has(a > img) + .story-body { grid-column: 1; }
   .image-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .image-controls > button, .image-review-control > button { height: 24px; font-size: 17px; }
   #global-newswire .wire-thumbnail > .image-search-status, #global-newswire .wire-thumbnail > .warning { max-height: 48px; font-size: 9px; }

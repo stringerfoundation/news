@@ -2,6 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { routeFor } from './worker.ts';
 import { EDITIONS } from '../../reader-locales.ts';
+import { CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS, SOURCES } from '../../news-model.ts';
 
 class MemoryCache {
   entries = new Map<string, Response>();
@@ -134,6 +135,20 @@ test('who-we-are redirects GET and HEAD to about, preserving the query string', 
   }
   assert.equal(routeFor(request('/who-we-are', 'POST')).kind, 'legacy');
 });
+test('the Google verification file is served directly at the apex path', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Unexpected origin'));
+  const path = '/googlee49d84581c36e074.html';
+  const response = await worker.fetch(request(path), environment);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(await response.text(), 'google-site-verification: googlee49d84581c36e074.html');
+  const head = await worker.fetch(request(path, 'HEAD'), environment);
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal(routeFor(request(path, 'POST')).kind, 'legacy');
+  assert.equal(origin.mock.callCount(), 0);
+});
+
 test('apex NIP-05 identifies the Stringer profile directly with browser CORS support', async t => {
   t.mock.method(globalThis, 'fetch', () => { throw new Error('Identity must not depend on an upstream request'); });
   const response = await worker.fetch(request('/.well-known/nostr.json?name=_'), environment);
@@ -190,4 +205,119 @@ test('GitHub project Pages keeps its repository path for homepage and assets', a
   assert.equal((await worker.fetch(request('/?campaign=test', 'HEAD'), env)).status, 200);
   assert.equal((await worker.fetch(request('/news-assets/style.css?v=abc'), env)).status, 200);
   assert.deepEqual(visited, ['https://example.github.io/stringer-news/?campaign=test', 'https://example.github.io/stringer-news/style.css?v=abc']);
+});
+
+function snapshotJson(generatedAt: string, stringerAttempt = generatedAt) {
+  return JSON.stringify({
+    schemaVersion: 2, generatedAt,
+    sources: Object.fromEntries(SOURCES.map(({id}) => [id, {
+      status: 'paused', stories: [], error: null, lastSuccessAt: null,
+      attemptedAt: id === 'stringer' ? stringerAttempt : generatedAt,
+    }])),
+  });
+}
+
+test('live feed requests use KV before consulting Pages', async t => {
+  const snapshot = snapshotJson(new Date().toISOString());
+  const keys: string[] = [];
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages fallback'));
+  const storage = {
+    async get(key: string, type: string) {
+      keys.push(key);
+      assert.equal(type, 'stream');
+      return key === 'data/news.json' ? new Response(snapshot).body : null;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+  const env = {...environment, NEWS_FEEDS: storage};
+  const path = '/news-assets/data/news.json';
+  const response = await worker.fetch(request(path), env);
+  assert.equal(response.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=60, s-maxage=300');
+  assert.equal(await response.text(), snapshot);
+  const cached = await worker.fetch(request(path + '?refresh=1'), env);
+  assert.equal(cached.headers.get('x-worker-cache'), 'HIT');
+  assert.equal(await cached.text(), snapshot);
+  assert.deepEqual(keys, ['data/news.json']);
+  const head = await worker.fetch(request(path, 'HEAD'), env);
+  assert.equal(head.headers.get('x-news-feed-origin'), 'kv');
+  assert.equal(head.headers.get('x-worker-cache'), 'HIT');
+  assert.equal(await head.text(), '');
+  assert.equal(origin.mock.callCount(), 0);
+  const missing = await worker.fetch(request('/news-assets/fr/headlines.json'), env);
+  assert.equal(await missing.text(), 'Pages fallback');
+  await worker.fetch(request('/news-assets/app.js'), env);
+  assert.deepEqual(keys, ['data/news.json', 'fr/headlines.json']);
+  assert.equal(origin.mock.callCount(), 2);
+});
+
+test('the public feed falls back to Pages when KV returns invalid or stale JSON', async t => {
+  const now = Date.now();
+  const current = new Date(now).toISOString();
+  const pages = snapshotJson(current);
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response(pages));
+  for (const [label, invalid] of [
+    ['chronology', snapshotJson(current, new Date(now + 1).toISOString())],
+    ['stale', snapshotJson(new Date(now - CDN_SNAPSHOT_MAX_AGE_MS).toISOString())],
+  ]) {
+    const storage = {
+      async get() { return new Response(invalid).body; },
+    } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+    const response = await worker.fetch(request('/news-assets/data/news.json?case=' + label),
+      {...environment, NEWS_FEEDS: storage});
+    assert.equal(response.headers.get('x-news-feed-origin'), null);
+    assert.equal(await response.text(), pages);
+  }
+  assert.equal(origin.mock.callCount(), 2);
+});
+
+test('localized feeds remain usable until the six-hour schedule and retry window elapse', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
+  const env = {...environment, NEWS_FEEDS: {
+    async get() {
+      return new Response(JSON.stringify({
+        generatedAt: new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString(),
+        sources: {},
+      })).body;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
+  const healthy = await worker.fetch(request('/news-assets/fr/headlines.json'), env);
+  assert.equal(healthy.headers.get('x-news-feed-origin'), 'kv');
+  await healthy.text();
+
+  const expiredEnv = {...env, NEWS_FEEDS: {
+    async get() {
+      return new Response(JSON.stringify({
+        generatedAt: new Date(Date.now() - LOCALIZED_SNAPSHOT_MAX_AGE_MS).toISOString(),
+        sources: {},
+      })).body;
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
+  const expired = await worker.fetch(request('/news-assets/es/headlines.json'), expiredEnv);
+  assert.equal(await expired.text(), 'Pages');
+  assert.equal(origin.mock.callCount(), 1);
+});
+
+test('KV thumbnails use their hash and KV failures fall back to Pages', async t => {
+  const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
+  const path = `assets/headline-thumbnails/${'b'.repeat(64)}.webp`;
+  const storage = {
+    async get(key: string) {
+      if (key === path) return new Response('img').body;
+      assert.equal(key, 'es/headlines.json');
+      throw new Error('KV unavailable');
+    },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>;
+  const env = {...environment, NEWS_FEEDS: storage};
+  const fallback = await worker.fetch(request('/news-assets/es/headlines.json?check=error'), env);
+  assert.equal(await fallback.text(), 'Pages');
+  assert.equal(fallback.headers.get('x-news-feed-origin'), null);
+  const thumbnail = await worker.fetch(request(`/news-assets/${path}?v=test`), env);
+  assert.equal(await thumbnail.text(), 'img');
+  assert.equal(thumbnail.headers.get('content-type'), 'image/webp');
+  assert.match(thumbnail.headers.get('cache-control')!, /immutable/);
+  const head = await worker.fetch(request(`/news-assets/${path}?v=test`, 'HEAD'), env);
+  assert.equal(head.headers.get('content-type'), 'image/webp');
+  assert.equal(head.headers.get('x-worker-cache'), 'HIT');
+  assert.equal(head.body, null);
+  assert.equal(origin.mock.callCount(), 1);
 });
