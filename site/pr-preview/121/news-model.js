@@ -41,6 +41,7 @@ function applyContentPermissions(snapshot, permissions = CONTENT_PERMISSIONS) {
 const NEWSWIRE_LIMIT = 30;
 const STALE_MS = 2 * 60 * 60 * 1e3;
 const CDN_SNAPSHOT_MAX_AGE_MS = 6 * 60 * 60 * 1e3;
+const LOCALIZED_SNAPSHOT_MAX_AGE_MS = 8 * 60 * 60 * 1e3;
 function safeUrl(value) {
   if (typeof value !== "string") return null;
   try {
@@ -170,6 +171,7 @@ export {
   ARTICLE_IMAGE_HOSTS,
   CDN_SNAPSHOT_MAX_AGE_MS,
   CONTENT_PERMISSIONS,
+  LOCALIZED_SNAPSHOT_MAX_AGE_MS,
   NEWSWIRE_LIMIT,
   SOURCES,
   STALE_MS,
