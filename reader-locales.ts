@@ -8,6 +8,10 @@ import de from './locales/de.ts';
 import sw from './locales/sw.ts';
 // Interface translations only. Reporting is always displayed in its original language.
 const portuguese: Readonly<Record<string, string>> = {
+  "Close": "Fechar",
+  'The Stringer Foundation recognizes and supports courageous journalists.': 'A Fundação Stringer reconhece e apoia jornalistas corajosos.',
+  'A reporter is killed every three days.': 'A cada três dias, um jornalista é assassinado.',
+  'Get involved and support them.': 'Participe e apoie estes profissionais.',
   'Preview · {date}': 'Pré-visualização · {date}',
   'Show more headlines': 'Mostrar mais manchetes',
   'Show more courageous stories': 'Mostrar mais reportagens corajosas',
@@ -100,6 +104,7 @@ const portuguese: Readonly<Record<string, string>> = {
   'Preview images, including social media cards, belong to their rights holders. No endorsement or reuse rights implied. Rights or removal:': 'As imagens de prévia, incluindo cartões de redes sociais, pertencem aos respectivos titulares. A exibição não implica endosso nem direitos de reutilização. Direitos ou remoção:',
 };
 const portugal: Readonly<Record<string, string>> = {
+  'Get involved and support them.': 'Participe e apoie-os.',
   'The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131': 'A The Stringer Foundation é uma organização sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos repórteres estabilidade, visibilidade e segurança essenciais. Os Prémios Stringer aspiram a ser o principal prémio mundial para jornalistas. EIN: 33-4278131',
   'Loading · {seconds} s elapsed': 'A carregar · {seconds} s decorridos',
   'loading · {seconds} s elapsed · {received}/{total} stories': 'a carregar · {seconds} s decorridos · {received}/{total} notícias',
@@ -136,9 +141,9 @@ export type Locale = typeof EDITIONS[number]['locale'];
 const dictionaries: Readonly<Record<string, Readonly<Record<string, string>>>> = {fr, es, ar, zh, ru, nl, de, sw};
 export function localeForLanguage(language: string): Locale {
   const normalized = language.toLowerCase();
-  if (normalized === 'pt-pt') return 'pt-PT';
+  if (normalized === 'pt-br') return 'pt-BR';
   const base = normalized.split('-')[0];
-  if (base === 'pt') return 'pt-BR';
+  if (base === 'pt') return 'pt-PT';
   return EDITIONS.find(edition => edition.locale === base)?.locale ?? 'en-US';
 }
 export function translator(language: string) {

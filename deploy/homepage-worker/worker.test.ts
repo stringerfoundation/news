@@ -44,7 +44,7 @@ function assertIdentity(value: unknown): asserts value is {
 test('only the homepage, editions and namespaced reader assets reach Pages', () => {
   for (const path of ['/', '/?utm_source=fixture']) assert.equal(routeFor(request(path)).kind, 'home');
   for (const { path } of EDITIONS.filter(edition => edition.path)) {
-    assert.deepEqual(routeFor(request(`/${path}/`)), { kind: 'home', path: `/${path}/` });
+    if (path !== 'br') assert.deepEqual(routeFor(request(`/${path}/`)), { kind: 'home', path: `/${path}/` });
     assert.equal(routeFor(request(`/${path}/extra`)).kind, 'legacy');
     assert.equal(routeFor(request(`/${path}/`, 'POST')).kind, 'legacy');
   }
@@ -58,6 +58,18 @@ test('only the homepage, editions and namespaced reader assets reach Pages', () 
     assert.equal(routeFor(request(path)).kind, 'missing');
   assert.equal(routeFor(request('/', 'POST')).kind, 'legacy');
   assert.equal(routeFor(request('/donate?source=fixture', 'POST')).kind, 'legacy');
+});
+test('old Portuguese URLs and saved preferences go directly to /pt/ without redirecting feed assets', async () => {
+  for (const [path, expected] of [['/br', '/pt/'], ['/br/?edition=pt-BR&ref=home', '/pt/?edition=pt-PT&ref=home']] as const) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await worker.fetch(request(path, method), environment);
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get('location'), expected);
+    }
+  }
+  const saved = await worker.fetch(new Request('https://example.org/', {headers: {Cookie: 'stringer_edition=pt-BR'}}), environment);
+  assert.equal(saved.headers.get('location'), '/pt/');
+  assert.equal(routeFor(request('/news-assets/br/headlines.json')).kind, 'asset');
 });
 test('edition redirects preserve query parameters and HEAD requests use the upstream edition', async t => {
   const mock = t.mock.method(globalThis, 'fetch', async (url: URL, options?: RequestInit) => {
@@ -80,7 +92,8 @@ test('homepage uses browser language order, quality and the configured editions'
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { headers: { 'content-type': 'text/html' } }));
   for (const [language, path] of [
     ['pt-PT,pt;q=0.9,en;q=0.8', '/pt/'],
-    ['pt-BR,pt;q=0.9', '/br/'],
+    ['pt-BR,pt;q=0.9', '/pt/'],
+    ['pt', '/pt/'],
     ['fr-CA,es;q=0.8', '/fr/'],
     ['es;q=0.4, de;q=0.9', '/de/'],
     ['it-IT,zh-Hant;q=0.9,ru;q=0.9', '/zh/'],
@@ -279,6 +292,20 @@ test('the public feed falls back to Pages when KV returns invalid or stale JSON'
   assert.equal(origin.mock.callCount(), 2);
 });
 
+test('Spanish feed falls back to Pages until KV carries the expanded catalogue', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
+  const generatedAt = new Date().toISOString();
+  const entry = {status: 'success', attemptedAt: generatedAt, lastSuccessAt: generatedAt, stories: []};
+  const sources: Record<string, typeof entry> = {'es-ole': entry, 'es-el-pais': entry};
+  const env = {...environment, NEWS_FEEDS: {
+    async get() { return new Response(JSON.stringify({generatedAt, sources})).body; },
+  } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
+  const path = '/news-assets/es/headlines.json';
+  assert.equal(await (await worker.fetch(request(path), env)).text(), 'Pages');
+  for (const id of ['es-bbc', 'es-dw', 'es-rfi']) sources[id] = entry;
+  assert.equal((await worker.fetch(request(path), env)).headers.get('x-news-feed-origin'), 'kv');
+});
+
 test('localized feeds remain usable until the six-hour schedule and retry window elapse', async t => {
   const origin = t.mock.method(globalThis, 'fetch', async () => new Response('Pages'));
   const env = {...environment, NEWS_FEEDS: {
@@ -301,7 +328,7 @@ test('localized feeds remain usable until the six-hour schedule and retry window
       })).body;
     },
   } as unknown as NonNullable<Parameters<typeof worker.fetch>[1]['NEWS_FEEDS']>};
-  const expired = await worker.fetch(request('/news-assets/es/headlines.json'), expiredEnv);
+  const expired = await worker.fetch(request('/news-assets/de/headlines.json'), expiredEnv);
   assert.equal(await expired.text(), 'Pages');
   assert.equal(origin.mock.callCount(), 1);
 });

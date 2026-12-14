@@ -763,7 +763,7 @@ test('Stringer logo is visible, loaded, correctly sized, and linked on desktop a
 test('one Portuguese link opens the shared catalogue on mobile', async () => {
   const page = await pageAt('/', 375);
   const portuguese = page.getByRole('link', { name: 'Português', exact: true });
-  assert.equal(await portuguese.getAttribute('href'), './br/');
+  assert.equal(await portuguese.getAttribute('href'), './pt/');
   assert.equal(await page.locator('.edition-switcher [hreflang^="pt"]').count(), 1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.close();

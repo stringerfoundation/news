@@ -1,4 +1,8 @@
 const german: Readonly<Record<string, string>> = {
+  "Close": "Schließen",
+  "The Stringer Foundation recognizes and supports courageous journalists.": "Die Stringer Foundation würdigt und unterstützt mutige Journalistinnen und Journalisten.",
+  "A reporter is killed every three days.": "Alle drei Tage wird ein Journalist oder eine Journalistin getötet.",
+  "Get involved and support them.": "Engagieren Sie sich und unterstützen Sie sie.",
   'Preview · {date}': 'Vorschau · {date}',
   'Headlines from publishers in this language.': 'Schlagzeilen deutschsprachiger Medien.',
   'Close menu': 'Menü schließen',

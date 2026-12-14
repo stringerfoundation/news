@@ -98,6 +98,7 @@
       "strings": {
         " No stories available.": " No stories available.",
         " Showing previously collected stories.": " Showing previously collected stories.",
+        "A reporter is killed every three days.": "A reporter is killed every three days.",
         "About": "About",
         "Around the world": "Around the world",
         "Atomstr mirror timestamp ({zone})": "Atomstr mirror timestamp ({zone})",
@@ -109,6 +110,7 @@
         "Build": "Build",
         "Checking for updates…": "Checking for updates…",
         "Choose news sources": "Choose news sources",
+        "Close": "Close",
         "Close menu": "Close menu",
         "Connecting to news relays…": "Connecting to news relays…",
         "Contact": "Contact",
@@ -132,6 +134,7 @@
         "Feed status · {timing}": "Feed status · {timing}",
         "Footer navigation": "Footer navigation",
         "Get involved": "Get involved",
+        "Get involved and support them.": "Get involved and support them.",
         "Global Newswire": "Global Newswire",
         "Global headlines": "Global headlines",
         "Global headlines are currently unavailable.": "Global headlines are currently unavailable.",
@@ -196,6 +199,7 @@
         "Support courageous journalism": "Support courageous journalism",
         "The Stringer Foundation home": "The Stringer Foundation home",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "The Stringer Foundation recognizes and supports courageous journalists.",
         "The image could not be loaded.": "The image could not be loaded.",
         "The image is waiting to load.": "The image is waiting to load.",
         "The news collection is unavailable. We’ll retry automatically.": "The news collection is unavailable. We’ll retry automatically.",
@@ -278,6 +282,7 @@
       "strings": {
         " No stories available.": " Nenhuma notícia disponível.",
         " Showing previously collected stories.": " Exibindo notícias obtidas anteriormente.",
+        "A reporter is killed every three days.": "A cada três dias, um jornalista é assassinado.",
         "About": "Sobre",
         "Around the world": "Em língua portuguesa",
         "Atomstr mirror timestamp ({zone})": "Data informada pelo espelho Atomstr ({zone})",
@@ -289,6 +294,7 @@
         "Build": "Versão",
         "Checking for updates…": "Verificando atualizações…",
         "Choose news sources": "Escolha as fontes de notícias",
+        "Close": "Fechar",
         "Close menu": "Fechar menu",
         "Connecting to news relays…": "Conectando aos relays de notícias…",
         "Contact": "Contato",
@@ -312,6 +318,7 @@
         "Feed status · {timing}": "Estado das fontes · {timing}",
         "Footer navigation": "Navegação do rodapé",
         "Get involved": "Participe",
+        "Get involved and support them.": "Participe e apoie estes profissionais.",
         "Global Newswire": "Notícias em português",
         "Global headlines": "Global headlines",
         "Global headlines are currently unavailable.": "As manchetes estão indisponíveis no momento.",
@@ -376,6 +383,7 @@
         "Support courageous journalism": "Apoie o jornalismo corajoso",
         "The Stringer Foundation home": "Página inicial da The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "A The Stringer Foundation é uma organização sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos repórteres estabilidade, visibilidade e segurança essenciais. Os Prêmios Stringer aspiram a ser o principal prêmio mundial para jornalistas. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "A Fundação Stringer reconhece e apoia jornalistas corajosos.",
         "The image could not be loaded.": "Não foi possível carregar a imagem.",
         "The image is waiting to load.": "A imagem está aguardando carregamento.",
         "The news collection is unavailable. We’ll retry automatically.": "As notícias estão indisponíveis. Tentaremos novamente automaticamente.",
@@ -1743,6 +1751,7 @@
       "strings": {
         " No stories available.": " Nenhuma notícia disponível.",
         " Showing previously collected stories.": " A mostrar notícias obtidas anteriormente.",
+        "A reporter is killed every three days.": "A cada três dias, um jornalista é assassinado.",
         "About": "Sobre",
         "Around the world": "Em língua portuguesa",
         "Atomstr mirror timestamp ({zone})": "Data informada pelo espelho Atomstr ({zone})",
@@ -1754,6 +1763,7 @@
         "Build": "Versão",
         "Checking for updates…": "A verificar atualizações…",
         "Choose news sources": "Escolha as fontes de notícias",
+        "Close": "Fechar",
         "Close menu": "Fechar menu",
         "Connecting to news relays…": "A ligar aos relays de notícias…",
         "Contact": "Contactos",
@@ -1777,6 +1787,7 @@
         "Feed status · {timing}": "Estado das fontes · {timing}",
         "Footer navigation": "Navegação do rodapé",
         "Get involved": "Participe",
+        "Get involved and support them.": "Participe e apoie-os.",
         "Global Newswire": "Notícias em português",
         "Global headlines": "Global headlines",
         "Global headlines are currently unavailable.": "As manchetes estão indisponíveis no momento.",
@@ -1841,6 +1852,7 @@
         "Support courageous journalism": "Apoie o jornalismo corajoso",
         "The Stringer Foundation home": "Página inicial da The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "A The Stringer Foundation é uma organização sem fins lucrativos com estatuto 501(c)3 que lidera uma comunidade global de jornalistas corajosos. O seu modelo de impacto Journalism SOS oferece aos repórteres estabilidade, visibilidade e segurança essenciais. Os Prémios Stringer aspiram a ser o principal prémio mundial para jornalistas. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "A Fundação Stringer reconhece e apoia jornalistas corajosos.",
         "The image could not be loaded.": "Não foi possível carregar a imagem.",
         "The image is waiting to load.": "A imagem está aguardando carregamento.",
         "The news collection is unavailable. We’ll retry automatically.": "As notícias estão indisponíveis. Voltaremos a tentar automaticamente.",
@@ -3208,6 +3220,7 @@
       "strings": {
         " No stories available.": " Aucun article disponible.",
         " Showing previously collected stories.": " Affichage des articles recueillis précédemment.",
+        "A reporter is killed every three days.": "Un journaliste est tué tous les trois jours.",
         "About": "À propos",
         "Around the world": "À travers le monde",
         "Atomstr mirror timestamp ({zone})": "Horodatage du miroir Atomstr ({zone})",
@@ -3219,6 +3232,7 @@
         "Build": "Version",
         "Checking for updates…": "Vérification des mises à jour…",
         "Choose news sources": "Choisir les sources d’actualités",
+        "Close": "Fermer",
         "Close menu": "Fermer le menu",
         "Connecting to news relays…": "Connexion aux relais d’actualités…",
         "Contact": "Contact",
@@ -3242,6 +3256,7 @@
         "Feed status · {timing}": "État des flux · {timing}",
         "Footer navigation": "Navigation de pied de page",
         "Get involved": "Impliquez-vous",
+        "Get involved and support them.": "Mobilisez-vous pour les soutenir.",
         "Global Newswire": "Actualités en français",
         "Global headlines": "Titres internationaux",
         "Global headlines are currently unavailable.": "Les titres internationaux sont momentanément indisponibles.",
@@ -3306,6 +3321,7 @@
         "Support courageous journalism": "Soutenez le journalisme courageux",
         "The Stringer Foundation home": "Accueil de The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation est une organisation à but non lucratif de statut 501(c)3 qui fédère une communauté mondiale de journalistes courageux. Son modèle d’impact Journalism SOS apporte aux reporters la stabilité, la visibilité et la sécurité essentielles à leur travail. Les Stringer Awards ambitionnent de devenir la plus prestigieuse distinction mondiale pour les journalistes. EIN : 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "La Fondation Stringer met à l’honneur et soutient les journalistes courageux.",
         "The image could not be loaded.": "Impossible de charger l’image.",
         "The image is waiting to load.": "L’image est en attente de chargement.",
         "The news collection is unavailable. We’ll retry automatically.": "La sélection d’actualités est indisponible. Une nouvelle tentative sera effectuée automatiquement.",
@@ -3400,10 +3416,11 @@
       "strings": {
         " No stories available.": " No hay artículos disponibles.",
         " Showing previously collected stories.": " Se muestran artículos recopilados anteriormente.",
+        "A reporter is killed every three days.": "Cada tres días asesinan a un periodista.",
         "About": "Quiénes somos",
         "Around the world": "Por todo el mundo",
         "Atomstr mirror timestamp ({zone})": "Fecha y hora del espejo de Atomstr ({zone})",
-        "Atomstr mirrors; these are not official publisher Nostr accounts.": "Espejos de Atomstr; no son cuentas oficiales de Nostr de los editores.",
+        "Atomstr mirrors; these are not official publisher Nostr accounts.": "BBC Mundo, DW Español y RFI Español ofrecen canales RSS oficiales. Las demás fuentes llegan a través de Atomstr, no de cuentas oficiales de los medios en Nostr.",
         "Automatically suggested image": "Imagen sugerida automáticamente",
         "Available image suggestions were skipped.": "Se omitieron las sugerencias de imágenes disponibles.",
         "Awards": "Premios",
@@ -3411,6 +3428,7 @@
         "Build": "Versión",
         "Checking for updates…": "Comprobando actualizaciones…",
         "Choose news sources": "Elegir fuentes de noticias",
+        "Close": "Cerrar",
         "Close menu": "Cerrar menú",
         "Connecting to news relays…": "Conectando con los relés de noticias…",
         "Contact": "Contacto",
@@ -3434,6 +3452,7 @@
         "Feed status · {timing}": "Estado de los canales · {timing}",
         "Footer navigation": "Navegación del pie de página",
         "Get involved": "Participa",
+        "Get involved and support them.": "Participa y apóyalos.",
         "Global Newswire": "Noticias en español",
         "Global headlines": "Titulares internacionales",
         "Global headlines are currently unavailable.": "Los titulares internacionales no están disponibles en este momento.",
@@ -3498,6 +3517,7 @@
         "Support courageous journalism": "Apoya el periodismo valiente",
         "The Stringer Foundation home": "Página de inicio de The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation es una organización sin ánimo de lucro con estatus 501(c)3 que lidera una comunidad mundial de periodistas valientes. Su modelo de impacto Journalism SOS brinda a los reporteros la estabilidad, la proyección y la seguridad que necesitan. Los Premios Stringer aspiran a ser el principal galardón mundial para periodistas. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "La Fundación Stringer reconoce y apoya a periodistas valientes.",
         "The image could not be loaded.": "No se pudo cargar la imagen.",
         "The image is waiting to load.": "La imagen está pendiente de carga.",
         "The news collection is unavailable. We’ll retry automatically.": "La colección de noticias no está disponible. Lo volveremos a intentar automáticamente.",
@@ -3552,6 +3572,50 @@
               "pubkey": "fb61df746733b2df8dd2177b6b1e046cac6f39a372b45e5cc8019d5a6d2ff096"
             }
           ]
+        },
+        {
+          "id": "es-la-esperanza",
+          "name": "La Esperanza",
+          "homepage": "https://periodicolaesperanza.com",
+          "feeds": [
+            {
+              "url": "https://periodicolaesperanza.com/feed/",
+              "pubkey": "d3b381b00ea1c0d6f5b0ef8543bcdc7438c739a3213935b49ed67b348da658ba"
+            }
+          ]
+        },
+        {
+          "id": "es-acn-mexico",
+          "name": "Agencia Católica de Noticias",
+          "homepage": "https://acnmex.com",
+          "feeds": [
+            {
+              "url": "https://acnmex.com/feed/",
+              "pubkey": "8e3a0469035221585c045619a4207fdb6a257e6ecf22ed1aa09d29b97b0a2c96"
+            }
+          ]
+        },
+        {
+          "id": "es-corta",
+          "name": "CORTA",
+          "homepage": "https://corta.com",
+          "feeds": [
+            {
+              "url": "https://corta.com/feed/",
+              "pubkey": "adb09d4a7818172e7d5810d52547f6e0d677996ff28b58043ac16ba90ff1527f"
+            }
+          ]
+        },
+        {
+          "id": "es-bolavip-argentina",
+          "name": "Bolavip Argentina — deportes",
+          "homepage": "https://bolavip.com/ar",
+          "feeds": [
+            {
+              "url": "https://bolavip.com/ar/rss/feed",
+              "pubkey": "efcd3ad6a4a1a53d66c7ebb8211dc3655ea045a80e43b88f719042a81a31991a"
+            }
+          ]
         }
       ]
     },
@@ -3563,6 +3627,7 @@
       "strings": {
         " No stories available.": " لا تتوفر قصص.",
         " Showing previously collected stories.": " يجري عرض القصص التي جُمعت سابقًا.",
+        "A reporter is killed every three days.": "يُقتل صحفي كل ثلاثة أيام.",
         "About": "من نحن",
         "Around the world": "حول العالم",
         "Atomstr mirror timestamp ({zone})": "وقت النشر في نسخة Atomstr ({zone})",
@@ -3574,6 +3639,7 @@
         "Build": "الإصدار",
         "Checking for updates…": "جارٍ التحقق من التحديثات…",
         "Choose news sources": "اختر مصادر الأخبار",
+        "Close": "إغلاق",
         "Close menu": "إغلاق القائمة",
         "Connecting to news relays…": "جارٍ الاتصال بمرحّلات الأخبار…",
         "Contact": "اتصل بنا",
@@ -3597,6 +3663,7 @@
         "Feed status · {timing}": "حالة الخلاصة · {timing}",
         "Footer navigation": "التنقل في التذييل",
         "Get involved": "شارك معنا",
+        "Get involved and support them.": "شارك في دعمهم.",
         "Global Newswire": "أخبار باللغة العربية",
         "Global headlines": "العناوين العالمية",
         "Global headlines are currently unavailable.": "العناوين العالمية غير متاحة حاليًا.",
@@ -3661,6 +3728,7 @@
         "Support courageous journalism": "ادعم الصحافة الجريئة",
         "The Stringer Foundation home": "الصفحة الرئيسية لمؤسسة Stringer",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "مؤسسة Stringer منظمة غير ربحية تتمتع بوضع 501(c)3 وتقود مجتمعًا عالميًا من الصحفيين الشجعان. ويوفر نموذج الأثر Journalism SOS للمراسلين الاستقرار والتواصل والأمان الضرورية لعملهم. وتسعى جوائز Stringer إلى أن تكون الجائزة العالمية الأبرز للصحفيين. رقم تعريف صاحب العمل (EIN): 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "تكرّم مؤسسة سترينغر الصحفيين الشجعان وتدعمهم.",
         "The image could not be loaded.": "تعذّر تحميل الصورة.",
         "The image is waiting to load.": "الصورة في انتظار التحميل.",
         "The news collection is unavailable. We’ll retry automatically.": "مجموعة الأخبار غير متاحة. سنعيد المحاولة تلقائيًا.",
@@ -3722,6 +3790,7 @@
       "strings": {
         " No stories available.": " 暂无报道。",
         " Showing previously collected stories.": " 正在显示先前收集的报道。",
+        "A reporter is killed every three days.": "每三天就有一名记者遇害。",
         "About": "关于我们",
         "Around the world": "环球新闻",
         "Atomstr mirror timestamp ({zone})": "Atomstr 镜像时间（{zone}）",
@@ -3733,6 +3802,7 @@
         "Build": "版本",
         "Checking for updates…": "正在检查更新…",
         "Choose news sources": "选择新闻来源",
+        "Close": "关闭",
         "Close menu": "关闭菜单",
         "Connecting to news relays…": "正在连接新闻中继…",
         "Contact": "联系我们",
@@ -3756,6 +3826,7 @@
         "Feed status · {timing}": "信息源状态 · {timing}",
         "Footer navigation": "页脚导航",
         "Get involved": "参与其中",
+        "Get involved and support them.": "加入我们，支持他们。",
         "Global Newswire": "中文新闻",
         "Global headlines": "全球新闻标题",
         "Global headlines are currently unavailable.": "全球新闻标题暂时无法获取。",
@@ -3820,6 +3891,7 @@
         "Support courageous journalism": "支持勇敢的新闻报道",
         "The Stringer Foundation home": "Stringer 基金会主页",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "Stringer 基金会是一家拥有美国 501(c)3 资格的非营利组织，领导着一个由勇敢记者组成的全球社群。其 Journalism SOS 影响力模式为记者提供至关重要的稳定性、传播支持和安全保障。Stringer 奖旨在成为全球最具声望的记者奖项。雇主识别号（EIN）：33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "斯特林格基金会表彰并支持勇敢的记者。",
         "The image could not be loaded.": "无法加载图片。",
         "The image is waiting to load.": "图片正在等待加载。",
         "The news collection is unavailable. We’ll retry automatically.": "新闻栏目暂时无法获取。我们会自动重试。",
@@ -3963,6 +4035,7 @@
       "strings": {
         " No stories available.": " Материалы недоступны.",
         " Showing previously collected stories.": " Показываем ранее собранные материалы.",
+        "A reporter is killed every three days.": "Каждые три дня погибает один журналист.",
         "About": "О нас",
         "Around the world": "Со всего мира",
         "Atomstr mirror timestamp ({zone})": "Время в зеркале Atomstr ({zone})",
@@ -3974,6 +4047,7 @@
         "Build": "Сборка",
         "Checking for updates…": "Проверяем обновления…",
         "Choose news sources": "Выберите источники новостей",
+        "Close": "Закрыть",
         "Close menu": "Закрыть меню",
         "Connecting to news relays…": "Подключаемся к новостным ретрансляторам…",
         "Contact": "Контакты",
@@ -3997,6 +4071,7 @@
         "Feed status · {timing}": "Состояние ленты · {timing}",
         "Footer navigation": "Навигация в нижней части страницы",
         "Get involved": "Присоединиться",
+        "Get involved and support them.": "Присоединяйтесь и поддержите их.",
         "Global Newswire": "Новости на русском",
         "Global headlines": "Мировые заголовки",
         "Global headlines are currently unavailable.": "Мировые заголовки сейчас недоступны.",
@@ -4061,6 +4136,7 @@
         "Support courageous journalism": "Поддержите смелую журналистику",
         "The Stringer Foundation home": "Главная страница The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation — некоммерческая организация со статусом 501(c)3, которая возглавляет мировое сообщество смелых журналистов. Её модель поддержки Journalism SOS помогает репортёрам обрести необходимую стабильность, расширить охват аудитории и обеспечить безопасность. Премия Stringer Awards стремится стать главной международной наградой для журналистов. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "Фонд Stringer отмечает и поддерживает смелых журналистов.",
         "The image could not be loaded.": "Не удалось загрузить изображение.",
         "The image is waiting to load.": "Изображение ожидает загрузки.",
         "The news collection is unavailable. We’ll retry automatically.": "Подборка новостей недоступна. Мы повторим попытку автоматически.",
@@ -4155,6 +4231,7 @@
       "strings": {
         " No stories available.": " Geen artikelen beschikbaar.",
         " Showing previously collected stories.": " Eerder verzamelde artikelen worden weergegeven.",
+        "A reporter is killed every three days.": "Elke drie dagen wordt er een journalist gedood.",
         "About": "Over ons",
         "Around the world": "Over de hele wereld",
         "Atomstr mirror timestamp ({zone})": "Tijdstip van de Atomstr-spiegel ({zone})",
@@ -4166,6 +4243,7 @@
         "Build": "Versie",
         "Checking for updates…": "Controleren op updates…",
         "Choose news sources": "Kies nieuwsbronnen",
+        "Close": "Sluiten",
         "Close menu": "Menu sluiten",
         "Connecting to news relays…": "Verbinden met nieuwsrelays…",
         "Contact": "Contact",
@@ -4189,6 +4267,7 @@
         "Feed status · {timing}": "Feedstatus · {timing}",
         "Footer navigation": "Voettekstnavigatie",
         "Get involved": "Doe mee",
+        "Get involved and support them.": "Doe mee en steun hen.",
         "Global Newswire": "Nieuws in het Nederlands",
         "Global headlines": "Wereldnieuws",
         "Global headlines are currently unavailable.": "Wereldnieuws is momenteel niet beschikbaar.",
@@ -4253,6 +4332,7 @@
         "Support courageous journalism": "Steun moedige journalistiek",
         "The Stringer Foundation home": "Startpagina van The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "The Stringer Foundation is een non-profitorganisatie met de Amerikaanse 501(c)3-status die leiding geeft aan een wereldwijde gemeenschap van moedige journalisten. Haar impactmodel Journalism SOS biedt verslaggevers de stabiliteit, het bereik en de veiligheid die zij nodig hebben. De Stringer Awards willen uitgroeien tot de belangrijkste wereldwijde prijs voor journalisten. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "De Stringer Foundation erkent en steunt moedige journalisten.",
         "The image could not be loaded.": "De afbeelding kon niet worden geladen.",
         "The image is waiting to load.": "De afbeelding wacht om te worden geladen.",
         "The news collection is unavailable. We’ll retry automatically.": "De nieuwsoverzicht is niet beschikbaar. We proberen het automatisch opnieuw.",
@@ -4358,6 +4438,7 @@
       "strings": {
         " No stories available.": " Keine Beiträge verfügbar.",
         " Showing previously collected stories.": " Zuvor gesammelte Beiträge werden angezeigt.",
+        "A reporter is killed every three days.": "Alle drei Tage wird ein Journalist oder eine Journalistin getötet.",
         "About": "Über uns",
         "Around the world": "Aus aller Welt",
         "Atomstr mirror timestamp ({zone})": "Zeitangabe des Atomstr-Spiegels ({zone})",
@@ -4369,6 +4450,7 @@
         "Build": "Build",
         "Checking for updates…": "Aktualisierungen werden geprüft…",
         "Choose news sources": "Nachrichtenquellen auswählen",
+        "Close": "Schließen",
         "Close menu": "Menü schließen",
         "Connecting to news relays…": "Verbindung zu Nachrichten-Relays wird hergestellt…",
         "Contact": "Kontakt",
@@ -4392,6 +4474,7 @@
         "Feed status · {timing}": "Feed-Status · {timing}",
         "Footer navigation": "Navigation im Fußbereich",
         "Get involved": "Mitmachen",
+        "Get involved and support them.": "Engagieren Sie sich und unterstützen Sie sie.",
         "Global Newswire": "Nachrichten auf Deutsch",
         "Global headlines": "Internationale Schlagzeilen",
         "Global headlines are currently unavailable.": "Internationale Schlagzeilen sind derzeit nicht verfügbar.",
@@ -4456,6 +4539,7 @@
         "Support courageous journalism": "Mutigen Journalismus unterstützen",
         "The Stringer Foundation home": "Startseite der The Stringer Foundation",
         "The Stringer Foundation is a 501(c)3 nonprofit leading a global community of courageous journalists. Its Journalism SOS impact model provides reporters with crucial stability, outreach, and safety. The Stringer Awards aim to be the premier global prize for journalists. EIN: 33-4278131": "Die Stringer Foundation ist eine gemeinnützige Organisation mit dem US-Steuerstatus 501(c)3, die eine weltweite Gemeinschaft mutiger Journalistinnen und Journalisten anführt. Ihr Wirkungsmodell Journalism SOS bietet Reporterinnen und Reportern die entscheidende Stabilität, Reichweite und Sicherheit. Die Stringer Awards wollen der bedeutendste weltweite Preis für Journalistinnen und Journalisten werden. EIN: 33-4278131",
+        "The Stringer Foundation recognizes and supports courageous journalists.": "Die Stringer Foundation würdigt und unterstützt mutige Journalistinnen und Journalisten.",
         "The image could not be loaded.": "Das Bild konnte nicht geladen werden.",
         "The image is waiting to load.": "Das Bild wartet auf den Ladevorgang.",
         "The news collection is unavailable. We’ll retry automatically.": "Die Nachrichtensammlung ist nicht verfügbar. Wir versuchen es automatisch erneut.",

@@ -1,6 +1,7 @@
 import { isHeadlineThumbnail, isPublicAsset } from '../../public-assets.ts';
 import { EDITIONS, localeForLanguage, type Locale } from '../../reader-locales.ts';
 import { CDN_SNAPSHOT_MAX_AGE_MS, LOCALIZED_SNAPSHOT_MAX_AGE_MS } from '../../news-model.ts';
+import { spanishRssPublishers } from '../../sources/es-rss.ts';
 import { validateEditionFeed } from '../../published-feed.ts';
 import { readResponseText } from '../../response.ts';
 import relayConfig from '../../relay-config.ts';
@@ -30,7 +31,7 @@ type Route =
   | { kind: 'about'; search: string }
   | { kind: 'legacy' }
   | { kind: 'missing' }
-  | { kind: 'edition-redirect'; location: string }
+  | { kind: 'edition-redirect'; location: string; status: 301 | 308 }
   | { kind: 'home'; path: string }
   | { kind: 'asset'; path: string };
 
@@ -38,6 +39,7 @@ const prefix = '/news-assets/';
 const googleVerificationFile = 'googlee49d84581c36e074.html';
 const editionPaths = new Map<string, Locale>(EDITIONS.map(({ path, locale }) => [path ? `/${path}/` : '/', locale]));
 const pathsByLocale = new Map<string, string>([...editionPaths].map(([path, locale]) => [locale, path]));
+pathsByLocale.set('pt-BR', '/pt/');
 const editionCookie = 'stringer_edition';
 const languageVary = 'Accept-Language, Cookie';
 
@@ -69,9 +71,13 @@ export function routeFor(request: Request): Route {
     return { kind: 'donate', search: url.search };
   if (url.pathname === '/who-we-are' || url.pathname === '/who-we-are/')
     return { kind: 'about', search: url.search };
+  if (url.pathname === '/br' || url.pathname === '/br/') {
+    if (url.searchParams.get('edition') === 'pt-BR') url.searchParams.set('edition', 'pt-PT');
+    return { kind: 'edition-redirect', status: 301, location: '/pt/' + url.search };
+  }
   if (editionPaths.has(url.pathname)) return { kind: 'home', path: url.pathname };
   if (editionPaths.has(url.pathname + '/'))
-    return { kind: 'edition-redirect', location: url.pathname + '/' + url.search };
+    return { kind: 'edition-redirect', status: 308, location: url.pathname + '/' + url.search };
   if (!url.pathname.startsWith(prefix)) return { kind: 'legacy' };
   const path = url.pathname.slice(prefix.length);
   return isPublicAsset(path) ? { kind: 'asset', path: '/' + path } : { kind: 'missing' };
@@ -134,7 +140,10 @@ async function readPublishedFeed(path: string, storage: NonNullable<Environment[
     const locale = feedLocales.get(path);
     if (locale) {
       const json = await readResponseText(new Response(content));
-      const {generatedAt} = validateEditionFeed(JSON.parse(json), locale);
+      const {generatedAt, sources} = validateEditionFeed(JSON.parse(json), locale);
+      // During rollout, the older KV publisher only knows the two original mirrors.
+      // Let Pages serve the expanded Spanish catalogue until KV includes the RSS feeds.
+      if (locale === 'es' && spanishRssPublishers.some(source => !sources[source.id])) return null;
       const age = Date.now() - Date.parse(generatedAt);
       const maxAge = locale === 'en-US' ? CDN_SNAPSHOT_MAX_AGE_MS : LOCALIZED_SNAPSHOT_MAX_AGE_MS;
       if (age < -60_000 || age >= maxAge) return null;
@@ -194,7 +203,7 @@ export default {
     }
     if (route.kind === 'missing') return new Response('Not found', { status: 404 });
     if (route.kind === 'edition-redirect')
-      return new Response(null, { status: 308, headers: { Location: route.location } });
+      return new Response(null, { status: route.status, headers: { Location: route.location } });
     const page = new URL(request.url);
     const choice = page.searchParams.get('edition');
     const explicitEdition = route.kind === 'home' && choice !== null &&

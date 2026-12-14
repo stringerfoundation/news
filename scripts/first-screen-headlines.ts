@@ -1,3 +1,4 @@
+import { rssPublishersForLocale } from '../sources/es-rss.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { load } from 'cheerio';
@@ -17,7 +18,7 @@ export async function firstScreenHeadlines(site: string, locale: string, snapsho
     sources = withEnglishAtomstrFallback(sources, sources, embedded);
     registry = SOURCES;
   } else {
-    registry = locale === 'sw' ? [swahiliPublisher, ...collectedSwahiliPublishers] : sourcesForLocale(locale);
+    registry = locale === 'sw' ? [swahiliPublisher, ...collectedSwahiliPublishers] : [...sourcesForLocale(locale), ...rssPublishersForLocale(locale)];
   }
   return worldStories({ sources }, Object.keys(sources), registry).slice(0, 15);
 }
