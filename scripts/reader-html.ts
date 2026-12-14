@@ -1,3 +1,4 @@
+import { foundationPath, foundationLanguages } from '../foundation/routes.ts';
 import { rssPublishersForLocale } from '../sources/es-rss.ts';
 import { load } from 'cheerio';
 import { translator, localeForLanguage } from '../reader-locales.ts';
@@ -5,7 +6,7 @@ import { sourcesForLocale } from '../edition-sources.ts';
 import { collectedSwahiliPublishers } from '../swahili-publishers.ts';
 
 export function localizedReaderHtml(html: string, locale: string) {
-  const $ = load(html);
+  const $ = load(html, { scriptingEnabled: false });
   locale = localeForLanguage(locale);
   if (locale === 'en-US') return html;
   const t = translator(locale);
@@ -23,7 +24,7 @@ export function localizedReaderHtml(html: string, locale: string) {
     if (original) node.data = node.data.replace(original, t(original));
   });
   $('*').each((_, node) => {
-    for (const attr of ['aria-label', 'title', 'placeholder']) {
+    for (const attr of ['aria-label', 'title', 'alt', 'placeholder']) {
       const value = $(node).attr(attr);
       if (value) $(node).attr(attr, t(value));
     }
@@ -32,6 +33,15 @@ export function localizedReaderHtml(html: string, locale: string) {
     $(`[${attr}]`).each((_, node) => {
       const value = $(node).attr(attr);
       if (value?.startsWith('./')) $(node).attr(attr, `.${value}`);
+    });
+  }
+  if (Object.hasOwn(foundationLanguages, locale)) {
+    $('a[href^="https://stringerjournalism.org/"]').each((_, node) => {
+      const url = new URL($(node).attr('href')!);
+      if (foundationPath.test(url.pathname)) {
+        url.searchParams.set('lang', locale);
+        $(node).attr('href', url.href);
+      }
     });
   }
   $('.edition-switcher a').removeAttr('aria-current');

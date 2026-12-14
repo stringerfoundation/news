@@ -5,6 +5,7 @@ on:
     paths:
       - deploy/homepage-worker/worker.ts
       - public-assets.ts
+      - foundation/**
       - reader-locales.ts
       - relay-config.ts
       - edition-sources.ts
@@ -45,7 +46,7 @@ jobs:
           git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- \
             deploy/homepage-worker/worker.ts public-assets.ts reader-locales.ts relay-config.ts \
             edition-sources.ts news-model.ts portuguese-sources.ts published-feed.ts response.ts \
-            swahili-publishers.ts locales/ sources/ .github/workflows/homepage-worker.yml > "$RUNNER_TEMP/worker-changes"
+            swahili-publishers.ts foundation/ locales/ sources/ .github/workflows/homepage-worker.yml > "$RUNNER_TEMP/worker-changes"
           if test -s "$RUNNER_TEMP/worker-changes"; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           fi
@@ -69,7 +70,7 @@ jobs:
           git diff --name-only "$GITHUB_SHA" FETCH_HEAD -- \
             deploy/homepage-worker/worker.ts public-assets.ts reader-locales.ts relay-config.ts \
             edition-sources.ts news-model.ts portuguese-sources.ts published-feed.ts response.ts \
-            swahili-publishers.ts locales/ sources/ .github/workflows/homepage-worker.yml > "$RUNNER_TEMP/worker-staleness"
+            swahili-publishers.ts foundation/ locales/ sources/ .github/workflows/homepage-worker.yml > "$RUNNER_TEMP/worker-staleness"
           if test -s "$RUNNER_TEMP/worker-staleness"; then
             echo 'Newer Worker inputs are on main. Skipping this deployment.'
           else
