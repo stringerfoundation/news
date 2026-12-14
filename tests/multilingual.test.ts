@@ -70,7 +70,7 @@ test('edition registry and language mapping cover every locale and common region
   assert.ok(EDITIONS.every(edition => edition.label.trim().length > 0));
 
   for (const [input, locale] of [
-    ['en-GB', 'en-US'], ['pt', 'pt-BR'], ['pt-BR', 'pt-BR'], ['pt-PT', 'pt-PT'],
+    ['en-GB', 'en-US'], ['pt', 'pt-PT'], ['pt-BR', 'pt-BR'], ['pt-PT', 'pt-PT'],
     ['fr-FR', 'fr'], ['fr-CA', 'fr'], ['es-MX', 'es'], ['ar-EG', 'ar'],
     ['zh-TW', 'zh'], ['ru-RU', 'ru'], ['nl-BE', 'nl'], ['de-AT', 'de'], ['sw-KE', 'sw'], ['sw-TZ', 'sw'], ['xx-ZZ', 'en-US'],
   ]) assert.equal(localeForLanguage(input!), locale, input!);
@@ -87,15 +87,21 @@ test('edition HTML has language metadata, relative shared assets, edition links,
     assert.equal($('script[type="module"]').attr('src'), edition.path ? '../app.js' : './app.js');
     assert.equal($('link[href*="style.css"]').attr('href')?.startsWith(edition.path ? '../style.css' : './style.css'), true);
 
+    const intro = $('.intro-summary');
+    const support = new URL(intro.find('a').attr('href')!);
+    assert.equal(support.origin + support.pathname, 'https://stringerjournalism.org/get-involved');
+    assert.equal(support.searchParams.get('lang'), ['ar', 'es', 'fr', 'ru', 'zh'].includes(edition.locale) ? edition.locale : null);
+    assert.equal(intro.text().includes('A reporter is killed'), edition.locale === 'en-US');
+    assert.equal(intro.find('a').text() === 'Get involved and support them.', edition.locale === 'en-US');
     const nav = $('.edition-switcher');
     assert.ok(nav.length, `${edition.locale} edition switcher`);
-    assert.equal(nav.find('[aria-current="page"]').attr('hreflang'), edition.locale === 'pt-PT' ? undefined : hreflang);
+    assert.equal(nav.find('[aria-current="page"]').attr('hreflang'), edition.locale === 'pt-BR' ? undefined : hreflang);
     assert.equal(nav.find('a[hreflang^="pt"]').length, 1);
     for (const target of EDITIONS) {
-      if (target.locale === 'pt-PT') continue;
+      if (target.locale === 'pt-BR') continue;
       const targetHreflang = target.locale === 'en-US' ? 'en' : target.locale;
       const link = nav.find(`a[hreflang="${targetHreflang}"]`);
-      assert.equal(link.text(), target.locale === 'pt-BR' ? 'Português' : target.label);
+      assert.equal(link.text(), target.locale === 'pt-PT' ? 'Português' : target.label);
       const expectedHref = edition.path
         ? target.path ? `../${target.path}/` : '../'
         : target.path ? `./${target.path}/` : './';

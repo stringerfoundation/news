@@ -5,6 +5,7 @@ import { EDITION_SOURCES, sourcesForLocale } from '../edition-sources.ts';
 import { parseAtomstrEvent } from '../relay/atomstr-reader.ts';
 import type { AtomstrSource } from '../relay/types.ts';
 import { safeUrl } from '../news-model.ts';
+import { validateEditionFeed } from '../published-feed.ts';
 import { collectedSwahiliPublishers } from '../swahili-publishers.ts';
 import { swahiliPublisher } from '../sources/sw.ts';
 
@@ -34,6 +35,20 @@ test('each localized edition has a distinct, safe catalogue with pinned feed ide
       }
     }
   }
+});
+
+test('Spanish mirrors retain the original catalogue and accept snapshots from before the expansion', () => {
+  const sources = sourcesForLocale('es-AR');
+  const ids = sources.map(source => source.id);
+  for (const id of ['es-el-pais', 'es-ole', 'es-la-esperanza', 'es-acn-mexico', 'es-corta', 'es-bolavip-argentina'])
+    assert.ok(ids.includes(id), id);
+  const generatedAt = '2026-12-14T12:00:00.000Z';
+  const entry = {status: 'success', attemptedAt: generatedAt, lastSuccessAt: generatedAt, stories: []};
+  const previous = {'es-el-pais': entry, 'es-ole': entry};
+  assert.deepEqual(validateEditionFeed({generatedAt, sources: previous}, 'es').sources, previous);
+  const expanded = Object.fromEntries(ids.map(id => [id, entry]));
+  assert.deepEqual(validateEditionFeed({generatedAt, sources: expanded}, 'es').sources, expanded);
+  assert.throws(() => validateEditionFeed({generatedAt, sources: {...expanded, 'es-unknown': entry}}, 'es'), /Invalid edition source/);
 });
 
 test('Kiswahili publisher links use configured HTTPS homepages rather than RSS endpoints', () => {

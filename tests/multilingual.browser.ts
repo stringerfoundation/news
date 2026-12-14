@@ -212,7 +212,8 @@ test('localized editions preserve original headlines, direction, layout, loading
 
       if (edition.lang === 'fr') {
         const sourceId = catalogues.fr![0]!.id;
-        await page.locator('#source-picker > summary').click();
+        await page.locator('#relay-status').click();
+        await page.locator('#feed-status-dialog #source-picker > summary').click();
         await page.locator(`#source-options input[value="${sourceId}"]`).uncheck();
         assert.equal(await page.locator('#global-newswire article').count(), 0);
         await page.reload();
@@ -304,7 +305,7 @@ test('localized reader shows loading and first-load failure, then retains a coll
     assert.equal(await failed.page.locator('#world-news').getAttribute('data-initial-load'), null);
     assert.equal(await failed.page.locator('#global-newswire article').count(), 0);
     assert.equal(await failed.page.locator('#world-news .empty').textContent(), arabic['Global headlines are currently unavailable.']);
-    assert.ok(await failed.page.locator('#world-news .publisher-links a').count(), 'Publisher homepages remain available during a first-visit outage');
+    assert.equal(await failed.page.locator('#world-news .publisher-links, #world-status details').count(), 0);
     assert.equal(await failed.page.locator('#stringer-news article').count(), 0);
     assert.equal(await failed.page.locator('#refresh-status').textContent(), arabic['The news collection is unavailable. We’ll retry automatically.']!);
     assert.equal(await failed.page.locator('html').getAttribute('dir'), 'rtl');
@@ -348,7 +349,8 @@ test('Kiswahili displays DW headlines and keeps its stories through publisher re
     assert.equal(await page.locator('#stringer-news h3').textContent(), 'تقرير Stringer 原文报道');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-    await page.locator('#source-picker > summary').click();
+    await page.locator('#relay-status').click();
+    await page.locator('#feed-status-dialog #source-picker > summary').click();
     const source = page.getByRole('checkbox', {name: 'DW Kiswahili'});
     await source.uncheck();
     assert.equal(await page.locator('#world-news article').count(), 0);
@@ -368,7 +370,7 @@ test('Kiswahili displays DW headlines and keeps its stories through publisher re
       await page.clock.fastForward(300_000);
       await request;
       await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
-      assert.match(await page.locator('#world-status').textContent() ?? '', /DW Kiswahili: imeshindwa kusasisha/);
+      assert.match(await page.locator('#relay-status-details').textContent() ?? '', /DW Kiswahili: imeshindwa kusasisha/);
       assert.equal(await page.locator('#world-news h3').first().textContent(), title);
     }
     status = 200;
@@ -379,7 +381,7 @@ test('Kiswahili displays DW headlines and keeps its stories through publisher re
     await page.waitForFunction(() => document.querySelector('#world-news')?.getAttribute('aria-busy') === 'false');
     assert.equal(await page.locator('#world-news article').count(), 0, 'A verified empty feed replaces the previously loaded headlines');
     assert.equal(await page.locator('#world-news .empty').textContent(), swahili['No headlines available in this collection.']);
-    assert.doesNotMatch(await page.locator('#world-status').textContent() ?? '', /DW Kiswahili: imeshindwa/);
+    assert.doesNotMatch(await page.locator('#relay-status-details').textContent() ?? '', /DW Kiswahili: imeshindwa/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -424,7 +426,7 @@ test('the Kiswahili preview shows checked publisher snapshots with source attrib
     ]);
     assert.deepEqual(await page.locator('#world-news .source').allTextContents(), ['RFI Kiswahili', 'HabariLeo', 'BBC News Swahili']);
     assert.match(await page.locator('#relay-status-details').textContent() ?? '', /RFI Kiswahili: habari za toleo hili zilikusanywa/);
-    assert.match(await page.locator('#world-status').textContent() ?? '', /VOA Swahili: imeshindwa kusasisha/);
+    assert.match(await page.locator('#relay-status-details').textContent() ?? '', /VOA Swahili: imeshindwa kusasisha/);
     assert.equal(await page.locator('#source-options input').count(), 5);
     assert.equal(await page.locator('#world-news article a').first().getAttribute('href'), 'https://www.rfi.fr/sw/habari?a=1&b=2');
     assert.deepEqual(errors, []);

@@ -76,6 +76,22 @@ test('English Wikipedia representatives match the requested name, including EU e
   assert.deepEqual(eu.representative, ['European Union']);
 });
 
+test('Wikipedia map suggestions require a matching page title', async () => {
+  const lookups: string[] = [];
+  await searchCommons('Lisbon', async input => {
+    const url = new URL(String(input));
+    if (url.hostname === 'en.wikipedia.org') return Response.json({ query: { pages: [
+      { pageimage: 'Unrelated.jpg', images: [{ title: 'File:Lisbon map.svg' }] },
+      { title: '', pageimage: 'Empty.jpg' },
+      { title: 'Lisbon', images: [{ title: 'File:Lisbon location map.svg' }, { title: 'File:Porto map.svg' }] },
+    ] } });
+    const files = url.searchParams.get('titles');
+    if (files) lookups.push(files);
+    return Response.json({ query: { pages: [] } });
+  }, true);
+  assert.deepEqual(lookups, ['File:Lisbon location map.svg']);
+});
+
 test('localized Wikipedia fallback accepts the EU alias and tolerates empty or failed Commons pages', async () => {
   const lookup = async (query: string, commonsResponse: Record<string, unknown>) => searchCommons(query, async input => {
     const url = new URL(String(input));

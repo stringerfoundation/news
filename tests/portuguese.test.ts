@@ -44,7 +44,7 @@ test('fallback embeds headline-only data for each Atomstr edition and collects P
         [sources[1]!.id]: {...successful, status: 'failure'},
         ...(sources[2] ? {[sources[2].id]: {...successful, stories: []}} : {}),
       };
-    });
+    }, EDITIONS, async () => { throw new Error('No publisher network in mirror test'); });
     assert.equal(queries.length, 9);
     for (const {path, locale} of EDITIONS) {
       const html = await readFile(join(site, path, 'index.html'), 'utf8');
@@ -158,7 +158,7 @@ test('Portuguese pages use relative shared assets, distinct language variants, a
     assert.equal($('html').attr('lang'), locale);
     assert.equal($('#world-title').text(), 'Notícias em português');
     assert.equal($('script[type="module"]').attr('src'), '../app.js');
-    assert.equal($('.edition-switcher [aria-current="page"]').attr('hreflang'), locale === 'pt-PT' ? undefined : locale);
+    assert.equal($('.edition-switcher [aria-current="page"]').attr('hreflang'), locale === 'pt-BR' ? undefined : locale);
     assert.equal($('.edition-switcher a[hreflang="en"]').attr('href'), '../');
     assert.equal($('#source-count').text(), '98 de 98 ativas');
     assert.equal($('.source-help').text(), translator(locale)('Your choices are saved in this browser.'));
@@ -176,7 +176,7 @@ test('Portuguese pages use relative shared assets, distinct language variants, a
 
 test('edition navigation has one Portuguese link for the shared catalogue', () => {
   const html = load(readFileSync('index.html', 'utf8'));
-  assert.equal(html('.edition-switcher [hreflang="pt-BR"]').attr('href'), './br/');
+  assert.equal(html('.edition-switcher [hreflang="pt-PT"]').attr('href'), './pt/');
   assert.equal(html('.edition-switcher [hreflang^="pt"]').length, 1);
-  assert.equal(html('.edition-switcher [hreflang="pt-BR"]').text(), 'Português');
+  assert.equal(html('.edition-switcher [hreflang="pt-PT"]').text(), 'Português');
 });

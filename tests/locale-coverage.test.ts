@@ -1,3 +1,4 @@
+import { rssPublishersForLocale } from '../sources/es-rss.ts';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,7 +25,7 @@ test('edition registry maps languages and region variants with the English fallb
     {path: 'sw', locale: 'sw', label: 'Kiswahili', direction: 'ltr'},
   ]);
   for (const [input, expected] of [
-    ['en', 'en-US'], ['en-GB', 'en-US'], ['pt', 'pt-BR'], ['PT-br', 'pt-BR'], ['pt-PT', 'pt-PT'],
+    ['en', 'en-US'], ['en-GB', 'en-US'], ['pt', 'pt-PT'], ['PT-br', 'pt-BR'], ['pt-PT', 'pt-PT'],
     ['PT-pt', 'pt-PT'], ['fr-CA', 'fr'], ['ES-mx', 'es'], ['ar-EG', 'ar'], ['zh-TW', 'zh'],
     ['ru-RU', 'ru'], ['nl-BE', 'nl'], ['de-AT', 'de'], ['sw-KE', 'sw'], ['', 'en-US'], ['xx-ZZ', 'en-US'],
   ] as const) assert.equal(localeForLanguage(input), expected, input);
@@ -90,14 +91,14 @@ test('localized reader HTML translates interface text, preserves routes, selects
     assert.equal($('script[type="module"]').attr('src'), '../app.js', `${input} module path`);
     assert.ok($('link[href*="style.css"]').attr('href')?.startsWith('../style.css'), `${input} stylesheet path`);
     const hreflang = locale === 'en-US' ? 'en' : locale;
-    assert.equal($(`.edition-switcher a[hreflang="${hreflang}"]`).attr('aria-current'), locale === 'pt-PT' ? undefined : 'page', `${input} active link`);
+    assert.equal($(`.edition-switcher a[hreflang="${hreflang}"]`).attr('aria-current'), locale === 'pt-BR' ? undefined : 'page', `${input} active link`);
     assert.equal($(`.edition-switcher a[hreflang="en"]`).attr('href'), '../', `${input} English route`);
     assert.equal($(`.edition-switcher a[hreflang="fr"]`).attr('href'), '../fr/', `${input} French route`);
     assert.equal($(`.edition-switcher a[hreflang="es"]`).attr('href'), '../es/', `${input} Spanish route`);
     assert.equal($('nav.main-nav').attr('aria-label'), t('Main navigation'), `${input} translated aria label`);
     assert.equal($('.skip-link').text(), t('Skip to news'), `${input} translated body text`);
     assert.equal(Boolean($('#source-picker').length), true, `${input} source picker`);
-    assert.ok($('#source-count').text().includes(String(EDITION_SOURCES[locale]!.length)), `${input} source count`);
+    assert.ok($('#source-count').text().includes(String(EDITION_SOURCES[locale]!.length + rssPublishersForLocale(locale).length)), `${input} source count`);
     assert.ok($('.source-provenance').text().includes(t('Atomstr mirrors; these are not official publisher Nostr accounts.')),
       `${input} provenance`);
   }
