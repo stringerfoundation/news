@@ -39,3 +39,12 @@ test('ambiguous country names require maps while full personal names remain sear
   assert.equal(commonsSubject('Cuba Gooding Jr speaks'), 'Cuba Gooding Jr');
   assert.equal(matchesImageQuery(commonsSubject('Michael Jordan speaks'), 'Michael Jordan'), true);
 });
+
+test('leading possessives outrank later title-case phrases in automatic image searches', () => {
+  const query = commonsSubject('Iran’s Military Has Seized the Country’s Oil Wealth to Fund a War Machine');
+  assert.equal(query, 'Iran map');
+  assert.equal(matchesImageQuery(query, 'Mug Shot War Machine'), false);
+  assert.equal(matchesImageQuery(query, 'Iran location map'), true);
+  assert.equal(commonsSubject("Iran's Military Funds a War Machine"), query);
+  assert.equal(commonsSubject("Canada's Plans for a New Economy"), 'Canada');
+});
