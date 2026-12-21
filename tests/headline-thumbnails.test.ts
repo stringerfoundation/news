@@ -269,3 +269,17 @@ test('publishes fifteen thumbnails per edition and prioritizes all first-screen 
     }
   }
 });
+
+test('country suggestions skip portraits and publish only matching maps', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'headline-thumbs-'));
+  try {
+    const site = await makeSite(root, ['Cuba says it is releasing prisoners', 'Jordan to execute three men']);
+    await publishHeadlineThumbnails(site, join(root, 'cache'), {
+      search: async () => [{...image(1), title: 'Cuba Gooding Jr'}, {...image(2), title: 'Jordan location map'}],
+      download: async () => Buffer.from('map'),
+    });
+    const result = JSON.parse(await readFile(join(site, 'data', 'news.json'), 'utf8'));
+    assert.equal(result.thumbnails['https://example.org/0'], null);
+    assert.equal(result.thumbnails['https://example.org/1'].image.title, 'Jordan location map');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

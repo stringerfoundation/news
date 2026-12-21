@@ -7,6 +7,18 @@ const places: Record<string, string> = {
   Russian: 'Russia', Ukrainian: 'Ukraine', Iranian: 'Iran', Israeli: 'Israel', Palestinian: 'Palestine',
 };
 
+// Bare country names can also match a person's first or last name.
+function imageQuery(subject: string): string {
+  return /^(Cuba|Jordan)$/i.test(subject) ? subject + ' map' : subject;
+}
+
+export function matchesImageQuery(query: string, title: string): boolean {
+  const country = /^(Cuba|Jordan) map$/i.exec(query)?.[1];
+  if (!country) return true;
+  const words = title.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  return words.includes(country.toLowerCase()) && words.includes('map');
+}
+
 /** A search hint, never a claim that the returned file depicts the subject. */
 export function commonsSubject(title: string): string {
   // For headlines about a population affected in a named place, imagery is
@@ -14,7 +26,7 @@ export function commonsSubject(title: string): string {
   const geographicContext = /\b(?:[Pp]eople|[Rr]esidents|[Rr]efugees|[Mm]igrants|[Ff]amilies|[Cc]hildren|[Cc]ivilians|[Vv]illagers|[Ff]armers|[Ww]orkers|[Ss]tudents|[Vv]oters|[Jj]udges|[Pp]rosecutors|[Ll]awmakers|\p{Lu}[\p{L}\p{M}'’.-]*(?:ians|ans|ese))\s+in\s+(\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:de|del|der|van|von|le)?\s*\p{Lu}[\p{L}\p{M}'’.-]+)*)/u.exec(title);
   if (geographicContext?.[1]) {
     const place = geographicContext[1].split(/\s+(?:Suggest|Suggests|Says|Say|Calls|Call|Warns|Warn|Faces|Face|Move|Moves|Could|Would|Will|Should|Propose|Proposes|Drop|Drops|Cut|Cuts|Flee|Fleeing)\b/)[0]!;
-    return place.trim().slice(0, 200);
+    return imageQuery(place.trim().slice(0, 200));
   }
   // End subject names at possessives before ranking headline phrases.
   const subjectText = title.replace(/['’]s\b/gu, ', ');
@@ -38,7 +50,7 @@ export function commonsSubject(title: string): string {
   const first = candidates[0]?.candidate;
   const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : undefined;
   const subject = leadingSubject || candidates.find(item => item.contextualPhrase)?.candidate || first;
-  return (places[subject || ''] || subject || title).trim().slice(0, 200);
+  return imageQuery((places[subject || ''] || subject || title).trim().slice(0, 200));
 }
 interface ImagePage { index?: number; title?: string; imageinfo?: { mime?: string; thumburl?: string; url?: string; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }[] }
 interface CommonsResponse { error?: unknown; query?: { pages?: ImagePage[] } }

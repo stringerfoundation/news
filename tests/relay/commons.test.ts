@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commonsSubject } from '../../relay/commons.js';
+import { commonsSubject, matchesImageQuery } from '../../relay/commons.js';
 
 test('Commons suggestions search the named subject instead of the entire headline', () => {
   assert.equal(commonsSubject('The Failures of Emmanuel Macron'), 'Emmanuel Macron');
@@ -23,4 +23,19 @@ test('Commons suggestions search the named subject instead of the entire headlin
   assert.equal(commonsSubject('Russia’s Big Ambitions for A.I. Are Undercut by Constraints of War'), 'Russia');
   assert.equal(commonsSubject('Quebec Can Keep Its Ban on Religious Symbols, Canada’s Top Court Rules'), 'Quebec');
   assert.equal(commonsSubject('no named subject'), 'no named subject');
+});
+
+test('ambiguous country names require maps while full personal names remain searchable', () => {
+  const cuba = commonsSubject('Cuba says it is releasing more than 700 prisoners ahead of Christmas');
+  const jordan = commonsSubject('Jordan to execute three men for deadly church attack, state media say');
+  assert.equal(cuba, 'Cuba map');
+  assert.equal(jordan, 'Jordan map');
+  assert.equal(matchesImageQuery(cuba, 'Cuba Gooding Jr.'), false);
+  assert.equal(matchesImageQuery(jordan, 'Michael Jordan'), false);
+  assert.equal(matchesImageQuery(jordan, 'Jordan_location_map.png'), true);
+  assert.equal(matchesImageQuery(cuba, 'Map of Jordan'), false);
+  assert.equal(matchesImageQuery(cuba, 'Map of Cuba'), true);
+  assert.equal(commonsSubject('Residents in Jordan'), jordan);
+  assert.equal(commonsSubject('Cuba Gooding Jr speaks'), 'Cuba Gooding Jr');
+  assert.equal(matchesImageQuery(commonsSubject('Michael Jordan speaks'), 'Michael Jordan'), true);
 });
