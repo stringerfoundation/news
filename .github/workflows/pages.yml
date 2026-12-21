@@ -73,14 +73,29 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+  screenshot-scope:
+    # The Playwright container does not include Python.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.screenshots.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select screenshots for frontend PR changes
+        id: screenshots
+        run: python3 scripts/screenshot-scope.py
   browser-tests:
+    needs: screenshot-scope
     name: Browser regressions (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Keep this version aligned with @playwright/test in package.json.
     # Browsers and OS dependencies are preinstalled; no apt install on each run.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --init --ipc=host
     strategy:
       fail-fast: false
@@ -96,15 +111,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - name: Allow Git access to the mounted checkout
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git rev-parse --verify HEAD
-      - name: Select screenshots for frontend PR changes
-        if: matrix.suite == 'reader'
-        id: screenshots
-        run: python3 scripts/screenshot-scope.py
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -115,7 +125,7 @@ jobs:
       - name: Run browser suite
         run: ${{ matrix.command }}
       - name: Upload preview screenshots
-        if: matrix.suite == 'reader' && steps.screenshots.outputs.enabled == 'true'
+        if: matrix.suite == 'reader' && needs.screenshot-scope.outputs.enabled == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-screenshots
