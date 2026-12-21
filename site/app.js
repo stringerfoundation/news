@@ -1775,7 +1775,7 @@ function sourcesForLocale(language) {
 }
 
 // published-feed.ts
-import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=c5f9fcc985e0eeb0";
+import { applyContentPermissions, safeUrl, validateSnapshot } from "./news-model.js?v=01bf659cf79f70b0";
 
 // swahili-publishers.ts
 var collectedSwahiliPublishers = [
@@ -1877,14 +1877,15 @@ var places = {
   Israeli: "Israel",
   Palestinian: "Palestine"
 };
+var mapSubjects = /* @__PURE__ */ new Set(["cuba", "iran", "jordan"]);
 function imageQuery(subject) {
-  return /^(Cuba|Jordan)$/i.test(subject) ? subject + " map" : subject;
+  return mapSubjects.has(subject.toLowerCase()) ? subject + " map" : subject;
 }
 function matchesImageQuery(query, title) {
-  const country = /^(Cuba|Jordan) map$/i.exec(query)?.[1];
-  if (!country) return true;
+  const country = query.toLowerCase().replace(/ map$/, "");
+  if (!mapSubjects.has(country)) return true;
   const words = title.toLowerCase().split(/[^\p{L}\p{N}]+/u);
-  return words.includes(country.toLowerCase()) && words.includes("map");
+  return words.includes(country) && words.includes("map");
 }
 function commonsSubject(title) {
   const geographicContext = /\b(?:[Pp]eople|[Rr]esidents|[Rr]efugees|[Mm]igrants|[Ff]amilies|[Cc]hildren|[Cc]ivilians|[Vv]illagers|[Ff]armers|[Ww]orkers|[Ss]tudents|[Vv]oters|[Jj]udges|[Pp]rosecutors|[Ll]awmakers|\p{Lu}[\p{L}\p{M}'’.-]*(?:ians|ans|ese))\s+in\s+(\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:de|del|der|van|von|le)?\s*\p{Lu}[\p{L}\p{M}'’.-]+)*)/u.exec(title);
@@ -1907,7 +1908,7 @@ function commonsSubject(title) {
     return { candidate: clean, contextualPhrase: !!clean && clean.includes(" ") && /\p{Ll}$/u.test(prefix) };
   }).filter((item) => item.candidate);
   const first = candidates[0]?.candidate;
-  const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : void 0;
+  const leadingSubject = first && title.startsWith(first) && /^(?:['’]s| (?:Can|Could|Will|Would|Must|May))\b/.test(title.slice(first.length)) ? first : void 0;
   const subject = leadingSubject || candidates.find((item) => item.contextualPhrase)?.candidate || first;
   return imageQuery((places[subject || ""] || subject || title).trim().slice(0, 200));
 }
@@ -2309,7 +2310,7 @@ async function refreshSwahiliSource(previous) {
 }
 
 // english-atomstr.ts
-import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=c5f9fcc985e0eeb0";
+import { articleLink, NEWSWIRE_LIMIT, urlIdentity } from "./news-model.js?v=01bf659cf79f70b0";
 var ENGLISH_ATOMSTR_SOURCES = [
   { id: "aljazeera", name: "Al Jazeera", feeds: [{
     url: "https://www.aljazeera.com/xml/rss/all.xml",
@@ -2359,9 +2360,9 @@ function withEnglishAtomstrFallback(displayed, live, embedded, now = Date.now())
 }
 
 // app.ts
-import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, LOCALIZED_SNAPSHOT_MAX_AGE_MS as LOCALIZED_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=c5f9fcc985e0eeb0";
-import relayConfig from "./relay-config.js?v=c5f9fcc985e0eeb0";
-import { STRINGER_MEDIA } from "./stringer-media.js?v=c5f9fcc985e0eeb0";
+import { SOURCES as SOURCES2, CONTENT_PERMISSIONS as CONTENT_PERMISSIONS2, STALE_MS as STALE_MS2, CDN_SNAPSHOT_MAX_AGE_MS as CDN_SNAPSHOT_MAX_AGE_MS2, LOCALIZED_SNAPSHOT_MAX_AGE_MS as LOCALIZED_SNAPSHOT_MAX_AGE_MS2, applyContentPermissions as applyContentPermissions2, safeUrl as safeUrl3, safeImageUrl, articleLink as articleLink2, validateSnapshot as validateSnapshot2, worldStories, formatLocalDateTime, formatPublicationDate } from "./news-model.js?v=01bf659cf79f70b0";
+import relayConfig from "./relay-config.js?v=01bf659cf79f70b0";
+import { STRINGER_MEDIA } from "./stringer-media.js?v=01bf659cf79f70b0";
 
 // public-assets.ts
 var PUBLIC_MODULES = ["app", "news-model", "relay-config", "stringer-media", "response", "publications"];
@@ -2708,7 +2709,7 @@ async function connectNostr() {
       })
     ]).finally(() => clearTimeout(timer));
     if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("The signer returned an invalid account.");
-    const identity = await import("./relay-reader.js?v=c5f9fcc985e0eeb0");
+    const identity = await import("./relay-reader.js?v=01bf659cf79f70b0");
     if (revision !== accountRevision || window.nostr !== signer) return;
     voter = key;
     accountNpub = identity.npubEncode(key);
@@ -3625,7 +3626,7 @@ async function load() {
   try {
     let next;
     if (relayConfig.enabled && !publishedReader) {
-      const reader = await import("./relay-reader.js?v=c5f9fcc985e0eeb0");
+      const reader = await import("./relay-reader.js?v=01bf659cf79f70b0");
       ImageSessionClass = reader.ImageSession;
       searchImages2 = reader.searchImages;
       commonsSubject2 = reader.commonsSubject;
@@ -3769,7 +3770,7 @@ async function loadLocalized() {
   document.querySelectorAll(".story-list").forEach((list) => list.setAttribute("aria-busy", "true"));
   let redraw;
   try {
-    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=c5f9fcc985e0eeb0");
+    const reader = swahiliEdition || publishedReader ? null : await import("./atomstr-reader.js?v=01bf659cf79f70b0");
     if (!snapshot) {
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const initialSource = { stories: [], status: "loading", lastSuccessAt: null, attemptedAt: now, error: null };
@@ -3816,7 +3817,7 @@ async function loadLocalized() {
         try {
           let original;
           if (relayConfig.enabled && !publishedReader) {
-            const relay = await import("./relay-reader.js?v=c5f9fcc985e0eeb0");
+            const relay = await import("./relay-reader.js?v=01bf659cf79f70b0");
             const cached = relay.cachedRelaySnapshot(relayConfig);
             if (cached) {
               snapshot.sources.stringer = cached.sources.stringer;
@@ -3871,7 +3872,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastAttempt >= interval) load();
 });
 if (publishedReader) searchImages2 = searchImages;
-else if (localizedEdition) void import("./relay-reader.js?v=c5f9fcc985e0eeb0").then((reader) => {
+else if (localizedEdition) void import("./relay-reader.js?v=01bf659cf79f70b0").then((reader) => {
   searchImages2 = reader.searchImages;
   loadSuggestions();
 }, () => suggestionQueue.clear());
