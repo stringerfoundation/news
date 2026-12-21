@@ -8,15 +8,16 @@ const places: Record<string, string> = {
 };
 
 // Bare country names can also match a person's first or last name.
+const mapSubjects = new Set(['cuba', 'iran', 'jordan']);
 function imageQuery(subject: string): string {
-  return /^(Cuba|Jordan)$/i.test(subject) ? subject + ' map' : subject;
+  return mapSubjects.has(subject.toLowerCase()) ? subject + ' map' : subject;
 }
 
 export function matchesImageQuery(query: string, title: string): boolean {
-  const country = /^(Cuba|Jordan) map$/i.exec(query)?.[1];
-  if (!country) return true;
+  const country = query.toLowerCase().replace(/ map$/, '');
+  if (!mapSubjects.has(country)) return true;
   const words = title.toLowerCase().split(/[^\p{L}\p{N}]+/u);
-  return words.includes(country.toLowerCase()) && words.includes('map');
+  return words.includes(country) && words.includes('map');
 }
 
 /** A search hint, never a claim that the returned file depicts the subject. */
@@ -48,7 +49,8 @@ export function commonsSubject(title: string): string {
   // Multiword names after a lowercase connector or role noun are strong clues:
   // "in New Delhi", "of Emmanuel Macron", and "actor Gerard Depardieu".
   const first = candidates[0]?.candidate;
-  const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : undefined;
+  // A leading possessive outranks later title-case phrases like “a War Machine”.
+  const leadingSubject = first && title.startsWith(first) && /^(?:['’]s| (?:Can|Could|Will|Would|Must|May))\b/.test(title.slice(first.length)) ? first : undefined;
   const subject = leadingSubject || candidates.find(item => item.contextualPhrase)?.candidate || first;
   return imageQuery((places[subject || ''] || subject || title).trim().slice(0, 200));
 }
