@@ -194,7 +194,7 @@ test('Worker edge cache hits repeat homepage and asset GETs while edition redire
   assert.equal(campaign.headers.get('x-worker-cache'), 'MISS');
   assert.equal(upstream, 2);
   const redirected = await worker.fetch(new Request('https://example.org/', {
-    headers: { 'Accept-Language': 'pt-PT' },
+    headers: { Cookie: 'stringer_edition=pt-PT' },
   }), env);
   assert.equal(redirected.status, 302);
   assert.equal(redirected.headers.get('cache-control'), 'no-store');

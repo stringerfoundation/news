@@ -1,6 +1,6 @@
 # Language editions
 
-On the public news homepage, the Cloudflare Worker opens the highest-ranked supported language edition from the browser’s preferences and defaults to English. The language picker remembers an explicit choice for one year in a browser cookie. Direct links to localized editions open the linked edition.
+The public news homepage opens in English on a first visit. The language picker includes all six official UN languages: Arabic, Chinese, English, French, Russian and Spanish. The language picker remembers an explicit choice for one year in a browser cookie. Direct links to localized editions open the linked edition.
 
 The Pages build includes `/fr/` (French), `/es/` (Spanish), `/ar/` (Arabic), `/zh/` (Simplified Chinese), `/ru/` (Russian), `/nl/` (Dutch), and `/de/` (German). Each edition has its own pinned publisher catalogue in `sources/`; source selection is saved separately for each language. Arabic uses a right-to-left interface; story text keeps its original direction.
 
@@ -15,3 +15,11 @@ The catalogues use active feeds listed by [Atomstr](https://atomstr.data.haus/),
 The English edition also has a cached Atomstr fallback for Al Jazeera and DW. The publication build verifies the pinned mirrors against the same publisher RSS URLs. It embeds headline text, original links and timestamps in the homepage. The reader uses cached entries up to 36 hours old during a primary outage or to fill known gaps, with primary headlines taking precedence for matching links. Fallback headlines and their timestamps carry Atomstr attribution. Feed status retains the primary relay counts and reports any cached additions separately.
 
 Run `pnpm run build`, `pnpm test`, and `pnpm run test:browser` to check the generated pages and browser behavior. Locale routes are available on GitHub Pages after merge and deployment. The apex homepage links to those editions on GitHub Pages; the Cloudflare Worker continues to serve the homepage and reader assets only.
+
+## Foundation pages
+
+The homepage Worker also serves Arabic, Chinese, French, Russian and Spanish translations of the existing Hostinger pages at `/mission`, `/about`, `/awards`, `/contact` and `/get-involved`. A link such as `/mission?lang=fr` opens an explicit edition. The language links remember that choice across the reader and foundation pages. Without a supported preference the foundation pages open in English.
+
+The Worker translates known display text and the matching Astro hydration data from the live English page. Hostinger continues to handle form submissions and external partners handle donations. When the foundation changes its English copy, add the new wording to all five dictionaries in `foundation/messages/`. An unmatched passage displays the current English source.
+
+GitHub pull request previews include static copies of all five foundation pages in Arabic, Chinese, English, French, Russian and Spanish. The reader navigation opens these copies in the current preview edition. Direct links use the edition URL with a page parameter, such as `es/?foundation=about`. Forms link to the original foundation page for submission.
