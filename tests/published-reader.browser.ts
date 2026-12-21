@@ -67,12 +67,13 @@ test('public editions read CDN files on first load, refresh and outage without r
         if (file === 'data/news.json') return route.fulfill({json: {
           generatedAt: olderSnapshot ? new Date(Date.parse(editionTime) - 10_000).toISOString() : editionTime, schemaVersion: 2, sources: Object.fromEntries(SOURCES.map((source, index) => {
             const result = entry(source.id);
+            if (!path && index === 3 && version === 1) result.stories[0]!.title = 'Jordan to execute three men';
             if (!path && index === 0) result.stories.push({...result.stories[0]!, title: 'Expanded headline with a delayed missing thumbnail that wraps on mobile',
               url: 'https://example.org/expanded', publishedAt: new Date(Date.parse(at) - 60_000).toISOString()});
             return [source.id, result];
           })),
           illustrations: {['c'.repeat(64)]: photo, invalid: {}},
-          thumbnails: Object.fromEntries([...SOURCES.map((source, index) => [`https://example.org/${source.id}`, index === 0 ? thumbnail : index === 2 ? publicDomainThumbnail : null]),
+          thumbnails: Object.fromEntries([...SOURCES.map((source, index) => [`https://example.org/${source.id}`, index === 0 ? thumbnail : index === 2 ? publicDomainThumbnail : index === 3 && version === 1 ? thumbnail : null]),
             ['https://example.org/expanded', {...thumbnail, file: brokenFile}],
             ['https://example.org/invalid-type', false],
             ['https://example.org/invalid-path', {file: '../outside.webp', image: photo, suggested: false}],
@@ -128,6 +129,9 @@ test('public editions read CDN files on first load, refresh and outage without r
       assert.equal(await page.getByText('Image suggérée automatiquement', {exact: true}).count(), 0);
     }
     if (!path) {
+      const country = page.locator('#world-news article').filter({hasText: 'Jordan to execute three men'});
+      await country.waitFor();
+      assert.equal(await country.locator('img').count(), 0, 'Discard stale country suggestions');
       const preview = page.locator('#world-news article').filter({has: page.locator('.image-loading img[src$="1.webp"]')});
       await preview.waitFor();
       assert.equal((await preview.locator('.story-body').boundingBox())?.width, (await preview.boundingBox())?.width);

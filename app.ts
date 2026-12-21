@@ -2,7 +2,7 @@ import { rssPublishersForLocale } from './sources/es-rss.ts';
 import { readResponseText } from './response.js';
 import { validateEditionFeed } from './published-feed.js';
 import type { SourceState, Snapshot } from './relay/types.js';
-import { commonsSubject as headlineSubject } from './relay/commons.ts';
+import { commonsSubject as headlineSubject, matchesImageQuery } from './relay/commons.ts';
 import { readIllustration, type CommonsImage } from './relay/illustration.js';
 import type { ImageSession } from './relay/images.js';
 import { searchImages as searchPublishedImages } from './relay/open-images.js';
@@ -633,11 +633,12 @@ async function findCommons(storyId: string, query: string, suggest = false) {
   Object.assign(state, { query, loading: true, results: state.query === query ? state.results : [], error: '', issues: [], searched: false });
   commonsSearches.set(storyId, state); renderWorld();
   try {
+    const eligible = (images: CommonsImage[]) => suggest ? images.filter(image => matchesImageQuery(query, image.title)) : images;
     const result = await searchImages(query, state.source, suggest, fetch, partial => {
-      if (partial.images.length) state.results = partial.images; state.issues = partial.issues; renderWorld();
+      if (partial.images.length) state.results = eligible(partial.images); state.issues = partial.issues; renderWorld();
     }, locale.split('-')[0]);
-    state.results = result.images; state.issues = result.issues;
-    if (!result.images.length && result.issues.length) state.error = result.issues.join(' ');
+    state.results = eligible(result.images); state.issues = result.issues;
+    if (!state.results.length && result.issues.length) state.error = result.issues.join(' ');
   }
   catch (error) { state.error = error instanceof Error ? error.message : 'Image search is unavailable. Please retry.'; }
   finally { state.loading = false; state.searched = true; renderWorld(); }
@@ -706,7 +707,9 @@ function renderStories(target: HTMLElement, stories: DisplayStory[], emptyMessag
     const imageStoryId = wire && !localizedEdition ? story.noteId : undefined;
     const searchId = wire && (localizedEdition || publishedReader) ? url : imageStoryId;
     const hasPublishedThumbnail = !!searchId && Object.hasOwn(publishedThumbnails, url);
-    const publishedThumbnail = hasPublishedThumbnail ? publishedThumbnails[url] : undefined;
+    const stored = hasPublishedThumbnail ? publishedThumbnails[url] : undefined;
+    const publishedThumbnail = stored?.suggested && !localizedEdition && !matchesImageQuery(commonsSubject(story.title), stored.image.title)
+      ? null : stored;
     const selection = imageStoryId ? imageSession?.selection(imageStoryId) : null;
     if (searchId && !hasPublishedThumbnail) prepareImageSearch(searchId, story.title);
     const search = searchId ? commonsSearches.get(searchId) : undefined;

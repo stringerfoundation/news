@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { safeUrl } from '../news-model.ts';
 import type { Snapshot, Story } from '../relay/types.ts';
 import { readCommonsImage, readIllustration, type CommonsImage } from '../relay/illustration.ts';
-import { clearArtist, commonsSubject, searchCommons } from '../relay/commons.ts';
+import { clearArtist, commonsSubject, matchesImageQuery, searchCommons } from '../relay/commons.ts';
 import { EDITIONS } from '../reader-locales.ts';
 import { firstScreenHeadlines } from './first-screen-headlines.ts';
 import { fetchThumbnail } from './thumbnail-bytes.ts';
@@ -73,13 +73,15 @@ export async function publishHeadlineThumbnails(site: string, cacheDirectory: st
       const queue = index < 5 ? jobs : expandedJobs;
       queue.push(async () => {
         try {
+          const english = locale === 'en-US';
+          const query = english ? commonsSubject(story.title) : story.title.trim().slice(0, 200);
           let cached = cache.get(key);
           if (cached) {
             try {
               const cachedImage = approved ?? (cached.image ? readSuggestion(cached.image) : null);
               const cacheAsset = join(cacheDirectory, 'assets', `${cached.hash}.webp`);
               const bytes = await readFile(cacheAsset);
-              if (cachedImage && createHash('sha256').update(bytes).digest('hex') === cached.hash) {
+              if (cachedImage && (approved || matchesImageQuery(query, cachedImage.title)) && createHash('sha256').update(bytes).digest('hex') === cached.hash) {
                 const expectedFile = `assets/headline-thumbnails/${cached.hash}.webp`;
                 const siteAsset = join(site, expectedFile);
                 await mkdir(dirname(siteAsset), { recursive: true }); await copyFile(cacheAsset, siteAsset);
@@ -91,14 +93,13 @@ export async function publishHeadlineThumbnails(site: string, cacheDirectory: st
             cache.delete(key); cached = undefined;
           }
           if (Date.now() >= deadline) { thumbnails[storyUrl] = null; return; }
-          const english = locale === 'en-US';
-          const query = english ? commonsSubject(story.title) : story.title.trim().slice(0, 200);
           let candidates: CommonsImage[] = approved ? [approved] : [];
           if (!approved) {
             const results = await search(query,
               (input, init) => request(input, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), 'user-agent': 'StringerJournalismNews/1.0 (https://news.stringerjournalism.org)' } }),
               true, locale.split('-')[0]!);
             for (const candidate of results.slice(0, 5)) {
+              if (!matchesImageQuery(query, candidate.title)) continue;
               try { candidates.push(readSuggestion(candidate)); }
               catch { /* Skip incomplete credits, unsupported licenses, and non-Commons records. */ }
             }
