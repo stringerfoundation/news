@@ -204,13 +204,20 @@ async function assertDesktopBalance(page: Page) {
 test('all sources remain enabled without a source selector after polling and reload', async () => {
   for (const width of [375, 1280]) {
     const page = await pageAt('/', width);
-    const stringer = await page.locator('#stringer-news').innerHTML();
+    // Lazy thumbnails can finish decoding during the poll. Compare the stories in display order.
+    const stringerStories = () => page.locator('#stringer-news article').evaluateAll(cards => cards.map(card => ({
+      text: card.textContent,
+      href: card.querySelector('.story-body a')?.getAttribute('href'),
+      hidden: card.hasAttribute('hidden'),
+    })));
+    const stringer = await stringerStories();
+    assert.ok(stringer.length && stringer.every(story => story.href));
     assert.equal(await page.locator('#source-picker').count(), 0);
     const sources = () => page.locator('#global-newswire article .source').allTextContents();
     assert.deepEqual(new Set(await sources()), new Set(SOURCES.filter(s => s.id !== 'stringer').map(s => s.name)));
     await poll(page);
     assert.deepEqual(new Set(await sources()), new Set(SOURCES.filter(s => s.id !== 'stringer').map(s => s.name)));
-    assert.equal(await page.locator('#stringer-news').innerHTML(), stringer);
+    assert.deepEqual(await stringerStories(), stringer);
     await page.reload(); await page.waitForSelector('#stringer-news article');
     assert.equal(await page.locator('#source-picker').count(), 0);
     assert.deepEqual(new Set(await sources()), new Set(SOURCES.filter(s => s.id !== 'stringer').map(s => s.name)));
