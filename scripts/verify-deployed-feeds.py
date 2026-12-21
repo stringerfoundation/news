@@ -13,15 +13,16 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 
-def edition_paths():
+def load_monitor():
     monitor_path = Path(__file__).with_name('monitor-editions.py')
     spec = importlib.util.spec_from_file_location('edition_monitor', monitor_path)
     monitor = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(monitor)
-    return monitor.EDITION_PATHS
+    return monitor
 
 
-EDITION_PATHS = edition_paths()
+monitor = load_monitor()
+EDITION_PATHS = monitor.EDITION_PATHS
 USER_AGENT = 'Mozilla/5.0 (compatible; StringerFeedDeployVerifier/1.0; +https://stringerjournalism.org)'
 
 
@@ -64,26 +65,32 @@ def fetch_asset(url, request_timeout):
                                     'Cache-Control': 'no-cache', 'Pragma': 'no-cache'})
     try:
         with urlopen(request, timeout=request_timeout) as response:
-            return response.status, response.read()
+            return response.status, response.read(), response.headers.get('x-news-feed-origin')
     except HTTPError as error:
-        return error.code, error.read()
+        return error.code, error.read(), None
 
 
-def verify_one(path, url, expected, deadline, allow_newer, request_timeout, fetch, sleep_fn, nonce):
+def verify_one(path, url, expected, deadline, allow_newer, request_timeout, fetch, sleep_fn, nonce, live):
     attempt = 0
     last_error = 'no response'
     while time.monotonic() < deadline:
         attempt += 1
         try:
-            status, body = fetch(add_cache_buster(url, nonce, attempt),
-                                 min(request_timeout, max(0.1, deadline - time.monotonic())))
+            timeout = min(request_timeout, max(0.1, deadline - time.monotonic()))
+            status, body, origin = fetch(add_cache_buster(url, nonce, attempt), timeout)
             if status != 200:
                 last_error = f'HTTP {status}'
             else:
                 try:
-                    payload = json.loads(body)
-                    actual = parse_timestamp(payload.get('generatedAt') if isinstance(payload, dict) else None,
-                                             f'public {path}')
+                    if live:
+                        actual = monitor.inspect_asset(path, body, datetime.now(timezone.utc))
+                        # KV refreshes independently. A Pages fallback must still match the deployment.
+                        if origin == 'kv':
+                            return path, actual
+                    else:
+                        payload = json.loads(body)
+                        actual = parse_timestamp(payload.get('generatedAt') if isinstance(payload, dict) else None,
+                                                 f'public {path}')
                     if actual == expected or (allow_newer and actual > expected):
                         return path, actual
                     last_error = f'generatedAt {actual.isoformat()} does not match expected {expected.isoformat()}'
@@ -98,7 +105,7 @@ def verify_one(path, url, expected, deadline, allow_newer, request_timeout, fetc
 
 
 def verify_deployment(directory, root_url, *, allow_newer=False, timeout_seconds=180,
-                      request_timeout=8, fetch=fetch_asset, sleep_fn=time.sleep):
+                      request_timeout=8, fetch=fetch_asset, sleep_fn=time.sleep, live=False):
     parsed = urlsplit(root_url)
     if parsed.scheme not in ('http', 'https') or not parsed.netloc:
         raise ValueError('ROOT_URL must be an absolute HTTP(S) URL')
@@ -112,10 +119,10 @@ def verify_deployment(directory, root_url, *, allow_newer=False, timeout_seconds
         future_paths = {
             pool.submit(verify_one, path,
                         urljoin(root, quote(path, safe='/')),
-                        stamp, deadline, allow_newer, request_timeout, fetch, sleep_fn, nonce): path
+                        stamp, deadline, allow_newer, request_timeout, fetch, sleep_fn, nonce, live): path
             for path, stamp in expected.items()
         }
-        for future in as_completed(future_paths, timeout=timeout_seconds):
+        for future in as_completed(future_paths):
             path = future_paths[future]
             try:
                 _, stamp = future.result()
@@ -131,6 +138,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='local deployed site directory')
     parser.add_argument('root_url', help='public root URL; may include a path prefix')
+    parser.add_argument('--live', action='store_true',
+                        help='require production freshness and successful stories; KV follows its own schedule')
     parser.add_argument('--allow-newer', action='store_true',
                         help='accept a public generatedAt later than the local expected timestamp')
     parser.add_argument('--timeout-seconds', type=int, default=180,
@@ -140,7 +149,7 @@ def main():
         parser.error('--timeout-seconds must be positive')
     try:
         verified = verify_deployment(args.directory, args.root_url,
-                                     allow_newer=args.allow_newer,
+                                     allow_newer=args.allow_newer, live=args.live,
                                      timeout_seconds=args.timeout_seconds)
     except Exception as error:
         print(f'Deployed feed verification failed: {error}', file=sys.stderr)
