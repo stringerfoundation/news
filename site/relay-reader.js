@@ -8285,11 +8285,14 @@ var places = {
   Israeli: "Israel",
   Palestinian: "Palestine"
 };
+function imageQuery(subject) {
+  return /^(Cuba|Jordan)$/i.test(subject) ? subject + " map" : subject;
+}
 function commonsSubject(title) {
   const geographicContext = /\b(?:[Pp]eople|[Rr]esidents|[Rr]efugees|[Mm]igrants|[Ff]amilies|[Cc]hildren|[Cc]ivilians|[Vv]illagers|[Ff]armers|[Ww]orkers|[Ss]tudents|[Vv]oters|[Jj]udges|[Pp]rosecutors|[Ll]awmakers|\p{Lu}[\p{L}\p{M}'’.-]*(?:ians|ans|ese))\s+in\s+(\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:de|del|der|van|von|le)?\s*\p{Lu}[\p{L}\p{M}'’.-]+)*)/u.exec(title);
   if (geographicContext?.[1]) {
     const place = geographicContext[1].split(/\s+(?:Suggest|Suggests|Says|Say|Calls|Call|Warns|Warn|Faces|Face|Move|Moves|Could|Would|Will|Should|Propose|Proposes|Drop|Drops|Cut|Cuts|Flee|Fleeing)\b/)[0];
-    return place.trim().slice(0, 200);
+    return imageQuery(place.trim().slice(0, 200));
   }
   const subjectText = title.replace(/['’]s\b/gu, ", ");
   const names = [...subjectText.matchAll(/\p{Lu}[\p{L}\p{M}'’.-]*(?:\s+(?:(?:de|del|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]*)*/gu)].map((match) => ({
@@ -8308,7 +8311,7 @@ function commonsSubject(title) {
   const first = candidates[0]?.candidate;
   const leadingSubject = first && title.startsWith(first) && /^ (?:Can|Could|Will|Would|Must|May)\b/.test(title.slice(first.length)) ? first : void 0;
   const subject = leadingSubject || candidates.find((item) => item.contextualPhrase)?.candidate || first;
-  return (places[subject || ""] || subject || title).trim().slice(0, 200);
+  return imageQuery((places[subject || ""] || subject || title).trim().slice(0, 200));
 }
 function namedSubjects(headline) {
   const namePattern = /(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}'’.-]+(?:\s+(?:(?:de|del|des|du|der|van|von|le)\s+)*\p{Lu}[\p{L}\p{M}'’.-]+)*/gu;
